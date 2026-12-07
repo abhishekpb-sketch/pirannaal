@@ -23,7 +23,8 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 2
-        versionName = "1.1.0"
+        // -Pvname=x.y.z overrides the name (used to test the update prompt)
+        versionName = (project.findProperty("vname") as String?) ?: "1.1.0"
     }
 
     signingConfigs {
