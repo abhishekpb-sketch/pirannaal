@@ -1,0 +1,298 @@
+package app.pirannaal.ui
+
+import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import app.pirannaal.ui.theme.LocalWorld
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.pirannaal.R
+import app.pirannaal.astro.Malayalam
+import app.pirannaal.domain.OccType
+import app.pirannaal.domain.Occurrence
+import app.pirannaal.domain.Zodiac
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.temporal.ChronoUnit
+
+@Composable
+fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
+    val ctx = LocalContext.current
+    val all by vm.allEvents.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val calc by vm.calc.collectAsStateWithLifecycle()
+    val today by vm.today.collectAsStateWithLifecycle()
+    val labels = rememberLabels(settings)
+    val event = all?.firstOrNull { it.id == id }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var showHow by rememberSaveable { mutableStateOf(false) }
+    var showLater by rememberSaveable { mutableStateOf(false) }
+
+    if (all != null && event == null) {
+        LaunchedEffect(Unit) { nav.back() }
+        return
+    }
+    event ?: return
+
+    val upcoming by produceState<List<Occurrence>?>(null, event, calc, today) {
+        value = withContext(Dispatchers.Default) { calc.occ.upcoming(event, today, 5) }
+    }
+    val nextDate = upcoming?.firstOrNull { it.type == OccType.DATE }
+    val nextPir = upcoming?.firstOrNull { it.type == OccType.PIRANNAAL }
+
+    Scaffold(topBar = {
+        BackTopBar("", onBack = { nav.back() }) {
+            IconButton(onClick = {
+                val text = buildString {
+                    append(event.name)
+                    nextDate?.let { append("\n").append(labels.title(it)).append(" — ").append(labels.dateFull(it.date)) }
+                    nextPir?.let { append("\n").append(labels.title(it)).append(" (").append(labels.starInMonth(event.star!!, event.malMonth!!)).append(") — ").append(labels.dateFull(it.date)) }
+                }
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+            }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
+            IconButton(onClick = { nav.edit(event.id, null) }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
+            if (event.deletedAt == null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
+        }
+    }) { pad ->
+        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                val w = LocalWorld.current
+                Column(
+                    Modifier.fillMaxWidth().background(w.shell).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        EventBadge(event.color, event.initial, event.hasPirannaal, 68.dp)
+                        Spacer(Modifier.width(18.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(event.name, style = MaterialTheme.typography.headlineMedium, color = w.onShell)
+                            Text(labels.kind(event), style = MaterialTheme.typography.titleSmall, color = w.shellAccent)
+                        }
+                    }
+                    val phone = event.phone
+                    if (!phone.isNullOrBlank()) {
+                        Spacer(Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ReachButton(Icons.Rounded.Chat, stringResource(R.string.whatsapp), primary = true) { app.pirannaal.io.Reach.whatsApp(ctx, phone) }
+                            ReachButton(Icons.Rounded.Call, stringResource(R.string.call)) { app.pirannaal.io.Reach.call(ctx, phone) }
+                            ReachButton(Icons.Rounded.Sms, stringResource(R.string.message)) { app.pirannaal.io.Reach.sms(ctx, phone) }
+                        }
+                    }
+                    if (!event.notify) {
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.NotificationsOff, null, Modifier.size(16.dp), tint = w.onShellMuted)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.reminders_off_person), style = MaterialTheme.typography.bodySmall, color = w.onShellMuted)
+                        }
+                    }
+                }
+            }
+
+            if (event.hasDate) item {
+                InfoCard(Modifier.padding(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.english_date), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(6.dp))
+                    val dateText = event.fullDate?.let { labels.dateFull(it) } ?: labels.dayMonth(java.time.LocalDate.of(2000, event.month!!, event.day!!))
+                    Text(dateText, style = MaterialTheme.typography.titleMedium)
+                    nextDate?.let { o ->
+                        Spacer(Modifier.height(10.dp))
+                        NextLine(labels.title(o), labels.dateFull(o.date), labels.relative(ChronoUnit.DAYS.between(today, o.date).toInt()))
+                    }
+                    if (!event.trackDate) Text(stringResource(R.string.not_reminded), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (settings.showZodiac || settings.showChineseZodiac) {
+                        Spacer(Modifier.height(10.dp))
+                        if (settings.showZodiac) {
+                            val z = Zodiac.western(event.month!!, event.day!!)
+                            Text("${z.symbol}  ${z.name}", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (settings.showChineseZodiac && event.year != null) {
+                            val z = Zodiac.chinese(event.year, event.month!!, event.day!!)
+                            Text("${z.symbol}  ${stringResource(R.string.chinese_year_of, z.name)}", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+
+            if (event.hasPirannaal) item {
+                InfoCard(Modifier.padding(horizontal = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StarDiamond(14.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.pirannaal_heading), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(labels.starInMonth(event.star!!, event.malMonth!!), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${Malayalam.stars[event.star].ml} · ${Malayalam.months[event.malMonth].ml}",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (!event.trackPirannaal) Text(stringResource(R.string.not_reminded), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val p = nextPir?.pirannaal
+                    if (nextPir != null && p != null) {
+                        Spacer(Modifier.height(10.dp))
+                        NextLine(labels.title(nextPir), labels.dateFull(nextPir.date) + "\n" + labels.malDate(p), labels.relative(ChronoUnit.DAYS.between(today, nextPir.date).toInt()))
+                        if (p.isCloseCall) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiaryContainer).padding(12.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Icon(Icons.Rounded.WarningAmber, null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    stringResource(R.string.close_call_body, p.alternatives.joinToString(" / ") { labels.dateNoYear(it.date) }),
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { showHow = !showHow }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.how_worked_out), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                            Icon(if (showHow) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        AnimatedVisibility(showHow) {
+                            Column {
+                                val lines = remember(p, labels) { labels.explain(p) }
+                                lines.forEachIndexed { i, l ->
+                                    Row(Modifier.padding(vertical = 4.dp)) {
+                                        Text(
+                                            if (l.warning) "!" else "${i + 1}.",
+                                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
+                                            color = if (l.warning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.width(24.dp),
+                                        )
+                                        Text(l.text, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
+                        val later = upcoming.orEmpty().filter { it.type == OccType.PIRANNAAL }.drop(1).take(4)
+                        if (later.isNotEmpty()) {
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { showLater = !showLater }.padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(stringResource(R.string.next_pirannaals), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                Icon(if (showLater) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+                            }
+                            AnimatedVisibility(showLater) {
+                                Column {
+                                    later.forEach { o ->
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(labels.dateMedium(o.date), style = MaterialTheme.typography.bodyLarge)
+                                                Text(
+                                                    labels.malDate(o.pirannaal!!) + if (o.pirannaal.isCloseCall) " · " + stringResource(R.string.close_call_chip) else "",
+                                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            o.ordinal?.let { Text(labels.ordinal(it), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (upcoming != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.out_of_range), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+
+            if (event.notes.isNotBlank()) item {
+                InfoCard(Modifier.padding(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.notes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(6.dp))
+                    Text(event.notes, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.delete_title, event.name)) },
+        text = { Text(stringResource(R.string.delete_body)) },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete(event.id); nav.back() }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun NextLine(title: String, date: String, relative: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(date, style = MaterialTheme.typography.titleLarge)
+        }
+        Text(relative, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** A pill on the green header: lime outline, or filled turmeric for the main way to reach someone. */
+@Composable
+private fun ReachButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
+    val w = LocalWorld.current
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick,
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+            containerColor = if (primary) w.shellAccent else androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = if (primary) app.pirannaal.ui.theme.Pigment.Soot else w.onShell,
+        ),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, if (primary) w.contour else w.onShellMuted),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label)
+    }
+}

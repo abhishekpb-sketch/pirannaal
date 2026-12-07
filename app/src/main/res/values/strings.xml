@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pirannaal</string>
+
+    <!-- General -->
+    <string name="add">Add</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="restore">Restore</string>
+    <string name="share">Share</string>
+    <string name="clear">Clear</string>
+    <string name="change">Change</string>
+    <string name="got_it">Got it</string>
+    <string name="more">More options</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search names, notes, stars</string>
+    <string name="no_results">Nothing matches.</string>
+    <string name="allow">Allow</string>
+    <string name="fix">Fix</string>
+    <string name="current">Current</string>
+    <string name="permission_needed">Permission is needed for this.</string>
+
+    <!-- Home -->
+    <string name="upcoming">Upcoming</string>
+    <string name="year_view">Year view</string>
+    <string name="list_view">Upcoming list</string>
+    <string name="previous_year">Previous year</string>
+    <string name="next_year">Next year</string>
+    <string name="legend_date">English date</string>
+    <string name="legend_pirannaal">Pirannaal (by star)</string>
+    <string name="nothing_on_day">Nothing on this day.</string>
+    <string name="add_on_day">Add on this day</string>
+    <string name="star_until_then">%1$s until %2$s, then %3$s</string>
+    <string name="empty_title">Never miss a pirannaal</string>
+    <string name="empty_body">Add birthdays, anniversaries and the pirannaals of the people you love. The app works out each year\'s pirannaal from the Malayalam month and birth star.</string>
+    <string name="add_first">Add someone</string>
+    <string name="import_from_contacts">Import from contacts</string>
+    <string name="place_tip">Pirannaal dates are worked out for sunrise at %1$s. Celebrating somewhere else? Change the place.</string>
+    <string name="reminders_off_section">Without reminders</string>
+    <string name="recently_deleted">Recently deleted</string>
+    <string name="close_call_chip">Close call</string>
+    <string name="close_call_short">Close call: some panchangams may list the next or previous day.</string>
+    <string name="close_call_body">Close call. The star is only just long enough (or just too short) after sunrise, so some panchangams may list %1$s. Tap \"How this date was worked out\" for the timings.</string>
+
+    <!-- Menu -->
+    <string name="menu_notifications">Notifications</string>
+    <string name="menu_import">Import birthdays</string>
+    <string name="menu_share">Share birthdays</string>
+    <string name="menu_export">Export birthdays</string>
+    <string name="menu_print">Printing</string>
+    <string name="menu_sync">Sync to phone calendar</string>
+    <string name="menu_settings">Settings</string>
+
+    <string name="export_json">Backup file (.json)</string>
+    <string name="export_json_sub">Everything, to restore later or on a new phone</string>
+    <string name="export_csv">Spreadsheet (.csv)</string>
+    <string name="export_csv_sub">Opens in Excel or Google Sheets</string>
+    <string name="export_ics">Calendar file (.ics)</string>
+    <string name="export_ics_sub">Birthdays plus the next 10 years of pirannaals, for Google Calendar or Outlook</string>
+    <string name="exported_n">Saved %1$d entries.</string>
+    <string name="share_text">Upcoming dates as text</string>
+    <string name="share_text_sub">The next 12 months, for WhatsApp or a message</string>
+    <string name="share_ics">Calendar file (.ics)</string>
+    <string name="share_ics_sub">Someone can add every date to their calendar</string>
+    <string name="share_backup">Backup file</string>
+    <string name="share_backup_sub">Send to another phone with this app</string>
+    <string name="print_year">Calendar for %1$d</string>
+    <string name="print_year_sub">Year calendar with everyone\'s initials, and the list of dates</string>
+
+    <!-- Kinds and titles -->
+    <string name="kind_birthday">Birthday</string>
+    <string name="kind_anniversary">Anniversary</string>
+    <string name="kind_other">Other</string>
+    <string name="title_turns">%1$s turns %2$d</string>
+    <string name="title_birthday">%1$s\'s birthday</string>
+    <string name="title_pirannaal_n">%1$s\'s %2$s pirannaal</string>
+    <string name="title_pirannaal">%1$s\'s pirannaal</string>
+    <string name="title_anniv_n">%1$s · %2$s anniversary</string>
+    <string name="title_anniv">%1$s · anniversary</string>
+    <string name="title_naal">%1$s · naal (by star)</string>
+    <string name="title_other_n">%1$s · %2$s · %3$d years</string>
+    <string name="title_other">%1$s · %2$s</string>
+    <string name="star_in_month">%1$s in %2$s</string>
+    <string name="mal_date">%1$s %2$d, %3$d</string>
+
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="yesterday">Yesterday</string>
+    <plurals name="in_days">
+        <item quantity="one">In %d day</item>
+        <item quantity="other">In %d days</item>
+    </plurals>
+    <plurals name="in_days_lower">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="duration_hm">%1$dh %2$02dm</string>
+    <string name="duration_m">%1$d min</string>
+
+    <!-- Details -->
+    <string name="english_date">English date</string>
+    <string name="pirannaal_heading">Pirannaal</string>
+    <string name="not_reminded">Not reminded</string>
+    <string name="reminders_off_person">Reminders are off for this person</string>
+    <string name="chinese_year_of">Year of the %1$s</string>
+    <string name="how_worked_out">How this date was worked out</string>
+    <string name="coming_years">Coming years</string>
+    <string name="notes">Notes</string>
+    <string name="out_of_range">Dates can be worked out for 1900–2149 only.</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_body">It moves to Recently deleted for 30 days, where you can restore it.</string>
+
+    <!-- Explanation -->
+    <string name="ex_month">%1$s %2$d runs from %3$s to %4$s.</string>
+    <string name="ex_month_start_same">The Sun entered %1$s on %2$s, within the first three-fifths of the daytime, so the month began that day.</string>
+    <string name="ex_month_start_next">The Sun entered %1$s on %2$s, after three-fifths of the daytime had passed, so the month began the next day.</string>
+    <string name="ex_star_span">%1$s runs from %2$s to %3$s (%4$s).</string>
+    <string name="ex_at_sunrise">On %1$s the sun rises at %2$s and %3$s continues for %4$s after it. It needs %5$s, so this is the pirannaal.</string>
+    <string name="ex_ends_soon">On %1$s the sun rises at %2$s, but %3$s lasts only %4$s after it (less than %5$s). So the day before, %6$s, when the star began, is the pirannaal.</string>
+    <string name="ex_between">%1$s begins after one sunrise and ends before the next, so it belongs to %2$s, the day it begins.</string>
+    <string name="ex_two_second">%1$s is running at two sunrises and lasts %2$s after the second one, on %3$s (it needs %4$s), so the second day is the pirannaal.</string>
+    <string name="ex_two_first">%1$s is running at two sunrises but lasts only %2$s after the second one (less than %3$s), so the first day, %4$s, is the pirannaal.</string>
+    <string name="ex_twice_second">%1$s comes twice in this month (%2$s and %3$s). Kerala custom celebrates the second.</string>
+    <string name="ex_twice_first_sankranti">%1$s comes twice in this month (%2$s and %3$s). The next month\'s sankranti (%4$s) falls during the second one, so the first is celebrated.</string>
+    <string name="ex_twice_setting_first">%1$s comes twice in this month (%2$s and %3$s). Your setting celebrates the first.</string>
+    <string name="ex_twice_setting_second">%1$s comes twice in this month (%2$s and %3$s). Your setting celebrates the second.</string>
+    <string name="ex_required_six">6 nazhika (2h 24m)</string>
+    <string name="ex_required_tenth">a tenth of the star (%1$s)</string>
+    <string name="ex_place">Sunrise is for %1$s, using the %2$s.</string>
+    <string name="alt_close">Close call: the margin is only %1$s. A panchangam with slightly different sunrise or star times may list %2$s.</string>
+    <string name="alt_rule_tenth">Panchangams that use the one-tenth-of-the-star rule list %1$s.</string>
+    <string name="alt_rule_six">Panchangams that use the 6-nazhika rule list %1$s.</string>
+    <string name="alt_sunrise_apparent">Panchangams that use the visible sunrise list %1$s.</string>
+    <string name="alt_sunrise_traditional">Panchangams that use the traditional sunrise list %1$s.</string>
+    <string name="alt_sankranti">The next sankranti is within minutes of the star\'s start or end; some panchangams may celebrate on %1$s.</string>
+
+    <!-- Edit -->
+    <string name="new_event">Add</string>
+    <string name="edit_event">Edit</string>
+    <string name="name">Name</string>
+    <string name="label_hint">What is it? (e.g. Housewarming)</string>
+    <string name="add_date">Add the English date</string>
+    <string name="year_unknown">year not known</string>
+    <string name="remind_on_date">Remind me every year on this date</string>
+    <string name="pirannaal_help">The Malayalam month and the birth star (naal). The date changes every year; the app works it out.</string>
+    <string name="malayalam_month">Malayalam month</string>
+    <string name="birth_star">Birth star (naal)</string>
+    <string name="from_dob">From the date of birth</string>
+    <string name="all_day">all day</string>
+    <string name="until_time">until %1$s</string>
+    <string name="from_time">from %1$s</string>
+    <string name="add_birth_time">Add birth time for the exact star</string>
+    <string name="born_at">Born at %1$s</string>
+    <string name="birth_time">Birth time</string>
+    <string name="star_at_birth">At the time of birth the star was %1$s.</string>
+    <string name="before_sunrise_note">Born before sunrise: by Malayalam reckoning the day still belonged to the previous date.</string>
+    <string name="use_this">Use this</string>
+    <string name="suggest_note">Suggestions use times for %1$s. If you\'re unsure, check the horoscope (jathakam).</string>
+    <string name="remind_on_pirannaal">Remind me on the pirannaal every year</string>
+    <string name="colour">Colour</string>
+    <string name="notify_person">Notifications for this person</string>
+    <string name="err_name">Please enter a name.</string>
+    <string name="err_pirannaal_partial">Choose both the Malayalam month and the birth star, or clear them.</string>
+    <string name="err_nothing">Add an English date or a pirannaal (month and star).</string>
+    <string name="pick_date">Date</string>
+    <string name="year_not_known">I don\'t know the year</string>
+
+    <!-- Settings -->
+    <string name="sec_pirannaal">Pirannaal calculation</string>
+    <string name="location">Place for sunrise</string>
+    <string name="location_sub">%1$s</string>
+    <string name="sunrise_setting">Sunrise</string>
+    <string name="sunrise_traditional_short">traditional sunrise</string>
+    <string name="sunrise_traditional_sub">Centre of the Sun on the horizon, as Kerala panchangams use. Recommended.</string>
+    <string name="sunrise_apparent_short">visible sunrise</string>
+    <string name="sunrise_apparent_sub">Top edge of the Sun, as weather apps show (3–4 minutes earlier).</string>
+    <string name="star_rule">Star must last after sunrise</string>
+    <string name="rule_six">6 nazhika (2h 24m)</string>
+    <string name="rule_six_sub">The common rule (Kalakaumudi, Neram, most panchangams). Recommended.</string>
+    <string name="rule_tenth">One-tenth of the star\'s length</string>
+    <string name="rule_tenth_sub">6 of the star\'s own 60 nazhika: 2h 06m to 2h 42m depending on the star.</string>
+    <string name="twice_rule">When the star comes twice in a month</string>
+    <string name="twice_kerala">The second (Kerala rule)</string>
+    <string name="twice_kerala_sub">Unless the next month\'s sankranti falls during it; then the first.</string>
+    <string name="twice_first">Always the first</string>
+    <string name="twice_second">Always the second</string>
+    <string name="name_style">Star and month names</string>
+    <string name="names_en">English (Pooram, Chingam)</string>
+    <string name="names_ml">Malayalam (പൂരം, ചിങ്ങം)</string>
+    <string name="names_both">Both</string>
+    <string name="how_title">How pirannaal is worked out</string>
+    <string name="how_sub">The rules, and why dates sometimes differ between calendars</string>
+
+    <string name="sec_calendar">Calendar</string>
+    <string name="week_start">Start day of the week</string>
+    <string name="date_picker">Date picker</string>
+    <string name="picker_wheel">Wheel (year optional)</string>
+    <string name="picker_calendar">Calendar</string>
+    <string name="picker_typing">Type the date</string>
+    <string name="show_zodiac">Show zodiac signs</string>
+    <string name="chinese_zodiac">Chinese zodiac</string>
+
+    <string name="sec_appearance">Appearance</string>
+    <string name="app_colour">App colour</string>
+    <string name="dynamic_colour">Match wallpaper colours</string>
+    <string name="dynamic_colour_sub">Material You</string>
+    <string name="day_night">Day-night theme</string>
+    <string name="by_system">By system</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="language">Language</string>
+
+    <string name="sec_notifications">Notifications</string>
+    <string name="reminders_sub">When and how often you are reminded</string>
+    <string name="notification_sound">Notification sound</string>
+    <string name="troubleshoot">Notification troubleshoot</string>
+    <string name="troubleshoot_sub">If reminders don\'t arrive</string>
+
+    <string name="sec_data">Data</string>
+    <string name="show_deleted">Show deleted birthdays</string>
+    <string name="show_deleted_sub">At the bottom of the Upcoming list</string>
+    <string name="trash_note">Deleted entries are kept for 30 days.</string>
+    <string name="trash_empty">Nothing here.</string>
+    <string name="empty_trash">Empty</string>
+    <string name="empty_trash_body">Delete everything here for good?</string>
+
+    <string name="sec_about">About</string>
+    <string name="privacy">Privacy</string>
+    <string name="licenses">Licences</string>
+    <string name="app_version">App version</string>
+
+    <!-- Location -->
+    <string name="location_explain">The pirannaal depends on the time of sunrise, so choose where it will be celebrated. Dates can differ by a day between, say, Kerala and the Gulf when a star changes near sunrise.</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="use_my_location_sub">Uses the phone\'s last known position once; nothing is sent anywhere</string>
+    <string name="my_location">My location</string>
+    <string name="no_location">The phone has no recent location. Open Maps once, or pick a city.</string>
+    <string name="enter_coordinates">Enter coordinates</string>
+    <string name="search_city">Search places</string>
+    <string name="kerala">Kerala</string>
+    <string name="elsewhere">Elsewhere</string>
+    <string name="latitude">Latitude</string>
+    <string name="longitude">Longitude</string>
+    <string name="time_zone">Time zone (e.g. Asia/Dubai)</string>
+
+    <!-- Reminders -->
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_reminders_silent">Reminders (silent)</string>
+    <string name="n_reminders">%1$d reminders</string>
+    <string name="test_notification_title">Reminders are working</string>
+    <string name="test_notification_text">This is how a birthday or pirannaal reminder will look.</string>
+    <string name="notifications_blocked">Notifications are turned off for this app, so reminders can\'t be shown.</string>
+    <string name="remind_time">Reminder time</string>
+    <string name="remind_when">Remind me</string>
+    <string name="on_the_day">On the day</string>
+    <string name="one_day_before">1 day before</string>
+    <string name="two_days_before">2 days before</string>
+    <string name="three_days_before">3 days before</string>
+    <string name="one_week_before">1 week before</string>
+    <string name="two_weeks_before">2 weeks before</string>
+    <string name="one_month_before">30 days before</string>
+    <string name="remind_what">Remind me about</string>
+    <string name="remind_dates">English dates</string>
+    <string name="remind_pirannaals">Pirannaals</string>
+    <string name="send_test">Send a test</string>
+    <string name="reminder_footer">You can turn reminders off for one person from their page (Edit → Notifications for this person).</string>
+
+    <!-- Troubleshoot -->
+    <string name="ts_ok">All good.</string>
+    <string name="ts_notifications">Notifications allowed</string>
+    <string name="ts_notifications_fix">Notifications are blocked. Allow them so reminders can appear.</string>
+    <string name="ts_alarms">Alarms and reminders</string>
+    <string name="ts_alarms_fix">Allow \"Alarms &amp; reminders\" so the daily check runs on time.</string>
+    <string name="ts_battery">Battery optimisation</string>
+    <string name="ts_battery_fix">Optional: set battery use to \"Unrestricted\" so the phone doesn\'t delay reminders.</string>
+    <string name="ts_next">Next check for reminders</string>
+    <string name="ts_oem">On OnePlus, Oppo, Realme, Xiaomi and Vivo phones, also turn on \"Allow auto launch\" (or \"Autostart\") and set battery to \"Unrestricted\" in the app\'s settings, otherwise reminders may arrive late.</string>
+    <string name="ts_open_app_settings">Open app settings</string>
+    <string name="ts_run_today">Show today\'s reminders</string>
+    <string name="ts_ran_today">Done. Anything due today is now in your notifications.</string>
+
+    <!-- Import -->
+    <string name="import_contacts_title">From contacts</string>
+    <string name="import_contacts_body">Brings in the birthdays and anniversaries saved in your phone\'s contacts. You can add the Malayalam month and star afterwards.</string>
+    <string name="choose_contacts">Choose contacts</string>
+    <string name="import_file_title">From a file</string>
+    <string name="import_file_body">A backup from this app (.json), or a spreadsheet (.csv) with at least \"name\" and \"date\" columns. Optional columns: star, malayalam_month, type, notes.</string>
+    <string name="choose_file">Choose file</string>
+    <string name="no_contact_dates">None of your contacts have a birthday or anniversary saved.</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Select none</string>
+    <string name="import_n">Import %1$d</string>
+    <string name="imported_n">Added %1$d. Skipped %2$d already in the app.</string>
+    <string name="import_failed">Couldn\'t read that file.</string>
+
+    <!-- Sync -->
+    <string name="sync_body">Adds every birthday and pirannaal for the coming years to a calendar on your phone (for example your Google Calendar), so they also show on your watch, laptop and other calendar apps. Run it again after you change something. Only events added by this app are ever changed or removed.</string>
+    <string name="allow_calendar">Allow calendar access</string>
+    <string name="choose_calendar">Calendar</string>
+    <string name="years_ahead">Years ahead</string>
+    <string name="sync_now">Sync now</string>
+    <string name="remove_from_calendar">Remove from calendar</string>
+    <string name="synced_n">Added %1$d events to the calendar.</string>
+    <string name="removed_n">Removed %1$d events.</string>
+    <string name="sync_status">%1$d events in the calendar, last synced %2$s.</string>
+
+    <!-- Info pages -->
+    <string name="how_body">Pirannaal is the day in your Malayalam birth month when the Moon is back in your birth star (naal). Because the Malayalam months follow the Sun and the stars follow the Moon, the English date changes every year.\n\n<b>1. The Malayalam month.</b> Each month begins when the Sun enters a new sign (the sankranti). In Kerala, if the sankranti happens within the first three-fifths of the daytime, the month begins that day; if later, it begins the next day.\n\n<b>2. The star\'s day.</b> A star lasts about a day (19–27 hours), so it usually touches two dates. The pirannaal is the day on which the star is running at sunrise and continues for at least 6 nazhika (2 hours 24 minutes) after sunrise. If it ends sooner than that, the day before, when the star began, is taken. This is the calculation your elders did with the panchangam.\n\n<b>3. A star twice in one month.</b> A Malayalam month has 29–32 days and the Moon goes round the 27 stars in about 27⅓ days, so a star sometimes comes twice. Then the second one is celebrated, unless the next month\'s sankranti falls during it, in which case the first is taken.\n\n<b>Accuracy.</b> The app uses tables of every star change and sankranti from 1900 to 2149, computed from NASA JPL\'s DE440 ephemeris with the Lahiri ayanamsa that Kerala panchangams use. Star times agree with published Kerala panchangams to within about 20 seconds. Sunrise is calculated for the place you choose.\n\n<b>Why calendars sometimes differ.</b> When a star ends only a few minutes either side of the 6-nazhika mark, panchangams can disagree by a day, because they use slightly different sunrise definitions, star times or rules (some use one-tenth of the star\'s length instead of a fixed 6 nazhika). The app marks such dates as a <i>close call</i> and shows the other possible day, so you can check with your family\'s panchangam. You can change the rules in Settings.\n\nTested against every pirannaal day printed in the Uthara masapanchangam (Kollam) for 11 months between 2021 and 2027: 295 of 297 days match exactly, and the other 2 are flagged as close calls naming the panchangam\'s day.\n\nSources: Malayala Manorama, Kalakaumudi and Neram Online on calculating pirannaal; Uthara Jyothisha Gaveshana Kendram\'s monthly panchangam.</string>
+    <string name="privacy_body">Everything stays on your phone.\n\n• No account, no sign-in, no ads, no analytics.\n• The only internet use is checking this app\'s GitHub page for a newer version, and downloading it when you tap Update. Nothing about you or your people is sent.\n• Contacts are read only when you tap Import, and only birthdays and anniversaries are used.\n• Your calendar is touched only when you tap Sync, and only the events this app added are changed or removed.\n• Your location is used only when you tap \"Use my location\", to get the sunrise time; only the coordinates are kept.\n• Android\'s own backup may include the app\'s data in your Google backup, like any app. You can also make your own backup file from Export.</string>
+    <string name="licenses_body">Star and sankranti tables: computed from the JPL DE440 planetary and lunar ephemeris (NASA Jet Propulsion Laboratory, California Institute of Technology), public domain, using Skyfield (MIT licence).\n\nAndroidX, Jetpack Compose, Material Components and Material Icons: Apache License 2.0, © The Android Open Source Project.\n\nAnek Malayalam typeface: SIL Open Font License 1.1, © The Anek Project Authors (Ek Type).
+
+Kotlin and kotlinx.coroutines: Apache License 2.0, © JetBrains s.r.o.\n\nSunrise and sunset: algorithms from Jean Meeus, Astronomical Algorithms.</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_upcoming">Upcoming</string>
+    <string name="tab_people">People</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="kollam_years">Kollam era %1$d – %2$d</string>
+    <string name="in_month">In %1$s</string>
+    <string name="month_empty">Nobody\'s day falls in this month.</string>
+    <string name="earlier_this_month">Earlier this month</string>
+    <string name="sunrise_at">Sunrise %1$s at %2$s</string>
+    <plurals name="n_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="next_up">Next</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="call">Call</string>
+    <string name="message">Message</string>
+    <string name="phone_label">Phone number</string>
+    <string name="phone_help">For one-tap WhatsApp, call and message. Pick from contacts or type it.</string>
+    <string name="pick_contact">Pick from contacts</string>
+    <string name="bad_number">That phone number doesn\'t look complete.</string>
+    <string name="no_app_for_this">No app on this phone can do that.</string>
+    <string name="also_pirannaal">Also remember the pirannaal</string>
+    <string name="also_pirannaal_sub">The birthday by the Malayalam month and birth star (naal), for families who celebrate it</string>
+    <string name="next_pirannaals">Next pirannaals</string>
+    <string name="update_title">Update available</string>
+    <string name="update_body">Version %1$s is ready to install. You have %2$s.</string>
+    <string name="update_now">Update</string>
+    <string name="later">Later</string>
+    <string name="retry">Try again</string>
+    <string name="downloading">Downloading… %1$d%%</string>
+    <string name="allow_installs">To install updates, Android needs your permission once: allow Pirannaal to install apps, then come back.</string>
+    <string name="update_failed">Couldn\'t download the update. Check the internet connection and try again.</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="up_to_date">You have the latest version (%1$s).</string>
+    <string name="update_offline">Couldn\'t reach GitHub to check for updates.</string>
+</resources>

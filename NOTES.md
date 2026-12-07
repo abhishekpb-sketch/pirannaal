@@ -1,0 +1,80 @@
+# Pirannaal — build notes
+
+Birthday / anniversary reminder app for Android that also works out each year's **pirannaal**
+(birth star in the Malayalam birth month), with feature parity to *Birthday Calendar* (dev.cwolf.birthdaycalendar).
+
+## Build & install
+
+```
+set JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+gradlew :app:testDebugUnitTest     # 14 laptop tests incl. 297 published panchangam days
+gradlew :app:assembleRelease       # -> %USERPROFILE%\AndroidBuilds\pirannaal\app\outputs\apk\release\app-release.apk
+gradlew :app:installRelease        # needs the phone connected (adb)
+```
+
+- Same toolchain as SpendPilot: AGP 9.5.2, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.11.01, Room 2.8.5,
+  Gradle 9.9.2 (official download URL in the wrapper). Build output goes to `%USERPROFILE%\AndroidBuilds\pirannaal` (outside OneDrive).
+- **Signing key:** `keystore/pirannaal.jks`, password in `keystore.properties` (both git-ignored). Every update must be
+  signed with it or Android refuses to install over the old version (= data loss). Never delete them.
+- minSdk 26, targetSdk 36, compileSdk 37.2. INTERNET is used only for the update check / download.
+
+## Releasing a new version (friends and family get it automatically)
+
+1. Bump `versionCode` (+1) and `versionName` (e.g. 1.2.0) in `app/build.gradle.kts`.
+2. `gradlew :app:testDebugUnitTest :app:assembleRelease`
+3. `gh release create v1.2.0 "%USERPROFILE%/AndroidBuilds/pirannaal/app/outputs/apk/release/app-release.apk#Pirannaal-1.2.0.apk" --title "Pirannaal 1.2.0" --notes "what changed"`
+   (the asset must end in `.apk`; the tag is `v` + versionName).
+4. Every installed copy checks `api.github.com/repos/abhishekpb-sketch/pirannaal/releases/latest` when opened
+   (at most every 15 min), shows "Update available", downloads the APK and opens Android's installer.
+   Updates only install if signed with `keystore/pirannaal.jks` — keep it and `keystore.properties` safe (not in git).
+
+## Map of the code
+
+```
+app/src/main/assets/          nakshatra.bin, sankranti.bin — JPL DE440 tables 1900–2149 (385 KB)
+app/src/main/java/app/pirannaal/
+  astro/   EphemerisTables (reads tables), SunCalc (sunrise), Malayalam (names), PirannaalEngine (the rules)
+  domain/  Occurrences (events -> dated occurrences, ages, ordinals), Zodiac
+  data/    Room Event table, Settings (SharedPreferences), Places
+  notify/  Daily alarm -> notifications, boot receiver
+  io/      JSON backup, CSV, .ics, contacts import, phone-calendar sync, share text, print HTML
+  ui/      Compose screens (Home = year grid + upcoming list, Detail, Edit, Settings…)
+tools/ephemeris/  generate_tables.py (regenerates the assets), parse_uthara.py (builds test fixtures)
+```
+
+## How pirannaal is computed (PirannaalEngine)
+
+1. **Malayalam month** starts on the sankranti day if the sankranti is before sunrise + 3/5 of daytime, else next day.
+2. **Day of a star occurrence:** the last day whose sunrise falls inside the star; it counts if the star lasts
+   ≥ 6 nazhika (144 min) after that sunrise, else the day before. A star seeing no sunrise belongs to the day it began.
+3. **Twice in a month:** the second, unless the next month's sankranti falls inside the second star → the first.
+4. **Close calls:** the result is recomputed with the other conventions (1/10-of-star rule, visible sunrise); any
+   disagreement, or a margin under 10 min, is shown as a "close call" with the alternative date.
+
+Conventions verified against Uthara masapanchangam (Kollam): Lahiri ayanamsa (star times within ~20 s),
+**traditional sunrise = Sun's centre on the true horizon, no refraction** (within ~10 s; visible sunrise is ~3.5 min earlier).
+
+Sources: Malayala Manorama 2019-02-23, Kalakaumudi 2018-07-03, Neram Online 2019-11-21 (rules);
+uthara.in/masapanchangam + Wayback snapshots (test data).
+
+## Accuracy evidence (unit tests)
+
+- `UtharaArchiveTest`: every pirannaal day Uthara printed for 11 months (2021–2027) — **295/297 exact**, the other 2
+  flagged as close calls naming Uthara's date (Pooram Dec 2026, Pooradam Jan 2027: both 4-minute margins), 0 unexplained.
+- `PirannaalEngineTest`: star end times, sunrise times, month starts (incl. Kerala Tourism 2024 list), twice-in-month
+  and sankranti-touch cases, every star × month × year for 248 years.
+
+## Decisions & open points
+
+- Default place Kochi; user can pick any Kerala district, Gulf/abroad cities, GPS, or coordinates.
+- Reminders use one daily `setExactAndAllowWhileIdle` alarm (USE_EXACT_ALARM). SpendPilot measured OnePlus stretching
+  such alarms by up to ~1 h; fine for birthday reminders. Switch to `setAlarmClock` if on-the-minute delivery is wanted.
+- The original app's paid features (share, export, print, sync) are all included free. "Sync" writes to a phone
+  calendar (e.g. Google Calendar) rather than a cloud account of our own.
+- Design world "Mural pigments" (DESIGN.md, PRODUCT.md, .impeccable/): chosen by the user on 2026-12-08.
+- 1.1.0 (2026-12-08): bottom-right + button, swipe between tabs, pirannaal optional per person, phone number with
+  WhatsApp / call / message (also on reminders), collapsible next pirannaals, warmer dark theme, GitHub update checker.
+- Debug builds include `DebugReceiver` (src/debug) to seed/remove demo people: never ships in release.
+  OnePlus Phone Manager flags debug installs as a "risk"; release installs are not flagged.
+- Still proposals awaiting approval: widget, sraddham (death anniversary by star), today's panchangam card,
+  milestones (Shashtipoorthi, Sathabhishekam), family sharing, wish templates, "wished" check-off, tithi dates.

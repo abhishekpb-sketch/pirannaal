@@ -1,0 +1,560 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T19:00:43+00:00",
+  "title": "Design System: Pirannaal",
+  "extensions": {
+    "colorMeta": {
+      "verdigris": {
+        "role": "primary",
+        "displayName": "Verdigris Green",
+        "canonical": "#1E4D33",
+        "tonalRamp": [
+          "#09170F",
+          "#0F261A",
+          "#153624",
+          "#1E4D33",
+          "#628270",
+          "#9AAFA3",
+          "#C7D2CC",
+          "#E8EDEB"
+        ]
+      },
+      "red-ochre": {
+        "role": "secondary",
+        "displayName": "Red Ochre",
+        "canonical": "#B4381F",
+        "tonalRamp": [
+          "#361109",
+          "#5A1C10",
+          "#7E2716",
+          "#B4381F",
+          "#CA7462",
+          "#DDA59A",
+          "#ECCDC7",
+          "#F8EBE9"
+        ]
+      },
+      "turmeric": {
+        "role": "tertiary",
+        "displayName": "Turmeric",
+        "canonical": "#DFA32A",
+        "tonalRamp": [
+          "#43310D",
+          "#705215",
+          "#9C721D",
+          "#DFA32A",
+          "#E9BF6A",
+          "#F1D69F",
+          "#F7E8CA",
+          "#FCF6EA"
+        ]
+      },
+      "turmeric-ink": {
+        "role": "tertiary",
+        "displayName": "Turmeric Ink",
+        "canonical": "#9A6A00",
+        "tonalRamp": [
+          "#2E2000",
+          "#4D3500",
+          "#6C4A00",
+          "#9A6A00",
+          "#B8974C",
+          "#D2BC8C",
+          "#E6DABF",
+          "#F5F0E6"
+        ]
+      },
+      "soot": {
+        "role": "neutral",
+        "displayName": "Soot",
+        "canonical": "#161311",
+        "tonalRamp": [
+          "#070605",
+          "#0B0A08",
+          "#0F0D0C",
+          "#161311",
+          "#5C5A58",
+          "#969594",
+          "#C5C4C4",
+          "#E8E7E7"
+        ]
+      },
+      "lime-white": {
+        "role": "neutral",
+        "displayName": "Lime White",
+        "canonical": "#F2F0EA",
+        "tonalRamp": [
+          "#494846",
+          "#797875",
+          "#A9A8A4",
+          "#F2F0EA",
+          "#F6F4F0",
+          "#F9F8F6",
+          "#FCFBFA",
+          "#FEFEFD"
+        ]
+      },
+      "neelam": {
+        "role": "primary",
+        "displayName": "Neelam Indigo (alt shell)",
+        "canonical": "#23395B",
+        "tonalRamp": [
+          "#0B111B",
+          "#121C2E",
+          "#182840",
+          "#23395B",
+          "#65748C",
+          "#9CA6B5",
+          "#C8CED6",
+          "#E9EBEF"
+        ]
+      },
+      "panel-white": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#4D4D4D",
+          "#808080",
+          "#B2B2B2",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "on-shell-muted": {
+        "role": "neutral",
+        "displayName": "Pale Leaf",
+        "canonical": "#BFD3C5",
+        "tonalRamp": [
+          "#393F3B",
+          "#606A62",
+          "#86948A",
+          "#BFD3C5",
+          "#D2E0D6",
+          "#E2EBE5",
+          "#EFF4F0",
+          "#F9FBF9"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#6E685F",
+        "tonalRamp": [
+          "#211F1D",
+          "#373430",
+          "#4D4942",
+          "#6E685F",
+          "#9A958F",
+          "#BEBBB7",
+          "#DBD9D7",
+          "#F0F0EF"
+        ]
+      },
+      "on-surface-variant": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "canonical": "#5B564E",
+        "tonalRamp": [
+          "#1B1A17",
+          "#2E2B27",
+          "#403C37",
+          "#5B564E",
+          "#8C8983",
+          "#B5B3AF",
+          "#D6D5D3",
+          "#EFEEED"
+        ]
+      },
+      "outline-variant": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#D9D4C9",
+        "tonalRamp": [
+          "#41403C",
+          "#6C6A64",
+          "#98948D",
+          "#D9D4C9",
+          "#E4E1D9",
+          "#EEECE7",
+          "#F6F4F2",
+          "#FBFBFA"
+        ]
+      },
+      "ochre-container": {
+        "role": "secondary",
+        "displayName": "Ochre Wash",
+        "canonical": "#F6DDD3",
+        "tonalRamp": [
+          "#4A423F",
+          "#7B6E6A",
+          "#AC9B94",
+          "#F6DDD3",
+          "#F9E7E0",
+          "#FBF0EB",
+          "#FDF6F4",
+          "#FEFCFB"
+        ]
+      },
+      "turmeric-container": {
+        "role": "tertiary",
+        "displayName": "Turmeric Wash",
+        "canonical": "#F8E6B8",
+        "tonalRamp": [
+          "#4A4537",
+          "#7C735C",
+          "#AEA181",
+          "#F8E6B8",
+          "#FAEECD",
+          "#FCF4DF",
+          "#FDF9ED",
+          "#FEFCF8"
+        ]
+      },
+      "on-turmeric-container": {
+        "role": "tertiary",
+        "displayName": "Turmeric Wash Ink",
+        "canonical": "#3F2C00",
+        "tonalRamp": [
+          "#130D00",
+          "#201600",
+          "#2C1F00",
+          "#3F2C00",
+          "#796B4C",
+          "#A9A08C",
+          "#CFCABF",
+          "#ECEAE6"
+        ]
+      },
+      "dark-ground": {
+        "role": "neutral",
+        "displayName": "Dark Ground",
+        "canonical": "#131110",
+        "tonalRamp": [
+          "#060505",
+          "#0A0808",
+          "#0D0C0B",
+          "#131110",
+          "#5A5858",
+          "#959493",
+          "#C4C4C3",
+          "#E7E7E7"
+        ]
+      },
+      "dark-panel": {
+        "role": "neutral",
+        "displayName": "Dark Panel",
+        "canonical": "#1C1A18",
+        "tonalRamp": [
+          "#080807",
+          "#0E0D0C",
+          "#141211",
+          "#1C1A18",
+          "#605F5D",
+          "#999897",
+          "#C6C6C5",
+          "#E8E8E8"
+        ]
+      },
+      "dark-contour": {
+        "role": "neutral",
+        "displayName": "Dark Contour",
+        "canonical": "#0B0A09",
+        "tonalRamp": [
+          "#030303",
+          "#060504",
+          "#080706",
+          "#0B0A09",
+          "#545453",
+          "#919190",
+          "#C2C2C2",
+          "#E7E6E6"
+        ]
+      },
+      "ground-contour-dark": {
+        "role": "neutral",
+        "displayName": "Ground Contour (dark, 70%)",
+        "canonical": "#D9D1C3B3",
+        "tonalRamp": [
+          "#413F3B",
+          "#6C6862",
+          "#989288",
+          "#D9D1C3",
+          "#E4DFD5",
+          "#EEEAE4",
+          "#F6F4F0",
+          "#FBFAF9"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink",
+        "canonical": "#ECE8DF",
+        "tonalRamp": [
+          "#474643",
+          "#767470",
+          "#A5A29C",
+          "#ECE8DF",
+          "#F2EFE9",
+          "#F6F5F1",
+          "#FAF9F7",
+          "#FDFDFC"
+        ]
+      },
+      "ochre-ink-dark": {
+        "role": "secondary",
+        "displayName": "Ochre Ink (dark)",
+        "canonical": "#E5785D",
+        "tonalRamp": [
+          "#45241C",
+          "#723C2E",
+          "#A05441",
+          "#E5785D",
+          "#EDA08E",
+          "#F3C2B6",
+          "#F8DDD6",
+          "#FCF2EF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Month title in the calendar shell; auto-sizes 36 to 22sp."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Large screen headings and large badge initials (24 to 32sp)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Top-bar titles."
+      },
+      "title-medium": {
+        "displayName": "Title Medium",
+        "purpose": "List-row titles; grid numerals at 17sp."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Setting titles, dialog options."
+      },
+      "body-medium": {
+        "displayName": "Body Medium",
+        "purpose": "Detail lines under titles."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase panel and section heads, weekday row, shell subtitles."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-default",
+        "value": "Material default elevation for dialogs and bottom sheets",
+        "purpose": "Only dialogs and sheets are elevated; every main-surface element is flat, separated by hairlines and contours."
+      }
+    ],
+    "strokes": [
+      {
+        "name": "contour-lg",
+        "value": "2dp soot",
+        "purpose": "Badges 40dp and up."
+      },
+      {
+        "name": "contour-sm",
+        "value": "1.5dp soot",
+        "purpose": "Badges under 40dp, Add button."
+      },
+      {
+        "name": "ring",
+        "value": "3.2dp pigment between 1.2dp ground-contour hairlines",
+        "purpose": "Month-grid marked day rings."
+      },
+      {
+        "name": "mini-ring",
+        "value": "pigment at 0.90r width 0.14r; ground contour at 0.99r width 0.045r; today disc 0.94r",
+        "purpose": "Year-view mini-month marks."
+      },
+      {
+        "name": "hairline",
+        "value": "1dp outline-variant",
+        "purpose": "Panel edges, row dividers."
+      },
+      {
+        "name": "month-line",
+        "value": "2.5dp turmeric ink at 90%",
+        "purpose": "Malayalam-month start in the grid."
+      }
+    ],
+    "motion": [
+      {
+        "name": "emphasized-decelerate",
+        "value": "cubic-bezier(0.05, 0.7, 0.1, 1)",
+        "purpose": "Shared-axis X screen navigation."
+      },
+      {
+        "name": "shared-axis-x",
+        "value": "slide 1/10 width 280ms emphasized-decelerate + fadeIn 200ms (40ms delay) / fadeOut 100ms",
+        "purpose": "Push and pop between screens."
+      },
+      {
+        "name": "tab-fade-through",
+        "value": "fadeOut 60ms; fadeIn + scaleIn from 0.97 210ms after 60ms delay",
+        "purpose": "Switching bottom-nav tabs."
+      },
+      {
+        "name": "grid-height",
+        "value": "240ms tween",
+        "purpose": "Month grid height when week count changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "year-4col",
+        "value": "600dp"
+      }
+    ],
+    "personPigments": [
+      "#B4381F",
+      "#D9822B",
+      "#C99A1E",
+      "#5E8C31",
+      "#1F7A5C",
+      "#2D7F8C",
+      "#2F5FA7",
+      "#5146A0",
+      "#8A3E8F",
+      "#C2456B",
+      "#8C5A2B",
+      "#5D6B73"
+    ],
+    "shellOptions": [
+      "#1E4D33",
+      "#23395B",
+      "#8E2A17",
+      "#2B2724"
+    ]
+  },
+  "components": [
+    {
+      "name": "Shell Top Bar",
+      "kind": "nav",
+      "refersTo": "shell-bar",
+      "description": "Verdigris slab with lime title and turmeric subtitle; every secondary screen.",
+      "html": "<div class=\"ds-shell\"><button class=\"ds-shell-back\" aria-label=\"Back\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z\" fill=\"currentColor\"/></svg></button><div><div class=\"ds-shell-title\">Achan</div><div class=\"ds-shell-sub\">Pooradam · Vrischikam</div></div></div>",
+      "css": ".ds-shell{display:flex;align-items:center;gap:4px;min-height:64px;padding:0 4px;background:#1E4D33;color:#F2F0EA;font-family:'Anek Malayalam',sans-serif;font-variant-numeric:tabular-nums;} .ds-shell-back{width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer} .ds-shell-back:hover{background:rgba(242,240,234,.1)} .ds-shell-back:focus-visible{outline:2px solid #DFA32A;outline-offset:-2px} .ds-shell-title{font-size:21px;line-height:27px;font-weight:600} .ds-shell-sub{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.3px;color:#DFA32A}"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Verdigris bottom bar; selected destination gets a turmeric pill with soot icon.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item is-on\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11z\" fill=\"currentColor\"/></svg></span>Calendar</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M2 22l14-5L7 8 2 22zm10.35-5.82L6.3 18.7l2.52-6.05 3.53 3.53zM14.53 12.53l5.59-5.59a1.25 1.25 0 0 1 1.77 0l.59.59 1.06-1.06-.59-.59a2.758 2.758 0 0 0-3.89 0l-5.59 5.59 1.06 1.06zM10.06 6.88l-.59.59 1.06 1.06.59-.59a2.758 2.758 0 0 0 0-3.89l-.59-.59-1.06 1.07.59.59c.48.48.48 1.28 0 1.76zM17.06 11.88l-1.59 1.59 1.06 1.06 1.59-1.59c.49-.49 1.28-.49 1.77 0l1.61 1.61 1.06-1.06-1.61-1.61a2.758 2.758 0 0 0-3.89 0z\" fill=\"currentColor\"/></svg></span>Upcoming</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 16.5V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z\" fill=\"currentColor\"/></svg></span>People</a></nav>",
+      "css": ".ds-nav{display:flex;background:#1E4D33;padding:12px 0 16px;font-family:'Anek Malayalam',sans-serif;font-variant-numeric:tabular-nums;} .ds-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;color:#BFD3C5;text-decoration:none;font-size:12px;font-weight:600;letter-spacing:.3px} .ds-nav-pill{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .2s} .ds-nav-item:hover .ds-nav-pill{background:rgba(242,240,234,.1)} .ds-nav-item:focus-visible{outline:2px solid #DFA32A;outline-offset:2px} .ds-nav-item.is-on{color:#F2F0EA} .ds-nav-item.is-on .ds-nav-pill{background:#DFA32A;color:#161311}"
+    },
+    {
+      "name": "Add Button",
+      "kind": "button",
+      "refersTo": "button-add",
+      "description": "The single primary action, in every tab header's action row before the overflow menu: red ochre, 14dp corners, 1.5dp soot contour, flat.",
+      "html": "<div class=\"ds-addrow\"><button class=\"ds-add\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z\" fill=\"currentColor\"/></svg>Add</button></div>",
+      "css": ".ds-addrow{background:#1E4D33;padding:8px 12px;display:flex;justify-content:flex-end} .ds-add{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 12px;border-radius:14px;background:#B4381F;color:#fff;border:1.5px solid #161311;font:600 14px/20px 'Anek Malayalam',sans-serif;cursor:pointer;transition:background .15s} .ds-add:hover{background:#9C2F19} .ds-add:active{background:#8E2A17} .ds-add:focus-visible{outline:2px solid #DFA32A;outline-offset:2px}"
+    },
+    {
+      "name": "Event Badge",
+      "kind": "custom",
+      "refersTo": "event-badge",
+      "description": "A person's pigment in a soot contour with their initial; star days add a turmeric diamond.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge\" style=\"background:#2F5FA7\">A<i class=\"ds-star\"></i></span><span class=\"ds-badge\" style=\"background:#B4381F\">A</span><span class=\"ds-badge\" style=\"background:#C99A1E;color:#161311\">M</span></div>",
+      "css": ".ds-badges{display:flex;gap:16px;padding:8px} .ds-badge{position:relative;width:42px;height:42px;border-radius:50%;border:2px solid #161311;box-sizing:border-box;display:grid;place-items:center;color:#F7F5EF;font:700 21px/1 'Anek Malayalam',sans-serif} .ds-star{position:absolute;top:-3px;right:-4px;width:12px;height:12px;background:#DFA32A;border:2px solid #161311;transform:rotate(45deg)}"
+    },
+    {
+      "name": "Day Cell",
+      "kind": "custom",
+      "refersTo": "day-today",
+      "description": "Numeral over Malayalam day + naal; today a red-ochre disc, marked days ringed in pigment between soot hairlines, past marked days struck through.",
+      "html": "<div class=\"ds-days\"><div class=\"ds-day\"><span class=\"ds-num is-today\">8</span><small>22 Anizham</small></div><div class=\"ds-day\"><span class=\"ds-num is-ring\" style=\"--p:#2F5FA7\">11<i class=\"ds-star\"></i></span><small>25 Pooradam</small></div><div class=\"ds-day ds-mstart\"><b>Dhanu</b><span class=\"ds-num\">16</span><small class=\"ds-tur\">1 Chathayam</small></div><div class=\"ds-day\"><span class=\"ds-num is-ring is-past\" style=\"--p:#D9822B\">2</span><small>16 Pooram</small></div></div>",
+      "css": ".ds-days{display:flex;background:#F2F0EA;padding:8px;font-family:'Anek Malayalam',sans-serif;font-variant-numeric:tabular-nums;} .ds-day{position:relative;width:64px;display:flex;flex-direction:column;align-items:center;padding-top:14px;border-radius:12px} .ds-day:hover{background:rgba(22,19,17,.05)} .ds-num{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:600;color:#161311;box-sizing:border-box} .ds-num.is-today{background:#B4381F;color:#fff;font-weight:700} .ds-num.is-ring{font-weight:700;border:3.2px solid var(--p);box-shadow:0 0 0 1.2px #161311,inset 0 0 0 1.2px #161311} .ds-num.is-past{opacity:.45;text-decoration:line-through} .ds-day small{font-size:10.5px;color:#6E685F;white-space:nowrap} .ds-star{position:absolute;top:-2px;right:-2px;width:8px;height:8px;background:#DFA32A;border:1.4px solid #161311;transform:rotate(45deg)} .ds-mstart{border-left:2.5px solid #9A6A00;border-radius:0} .ds-mstart b{position:absolute;top:0;left:5px;font-size:10.5px;color:#9A6A00} .ds-tur{color:#9A6A00!important;font-weight:700}"
+    },
+    {
+      "name": "Panel with Next rows",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White panel, 20dp corners, 1dp hairline, uppercase shell-coloured title, rows divided by hairlines.",
+      "html": "<section class=\"ds-panel\"><h3>Next</h3><div class=\"ds-row\"><span class=\"ds-b\" style=\"background:#2F5FA7\">A</span><div class=\"ds-txt\"><strong>Achan's 61st pirannaal</strong><span>Pooradam · Vrischikam 25</span><span>Friday, 11 Dec</span></div><em>in 3 days</em></div><div class=\"ds-row\"><span class=\"ds-b\" style=\"background:#B4381F\">A</span><div class=\"ds-txt\"><strong>Amma &amp; Achan · 32nd anniversary</strong><span>Uthrattathi · Dhanu 3</span><span>Friday, 18 Dec</span><span class=\"ds-chip\">CLOSE CALL</span></div><em class=\"ds-far\">in 10 days</em></div></section>",
+      "css": ".ds-panel{background:#fff;border:1px solid #D9D4C9;border-radius:20px;padding:18px;font-family:'Anek Malayalam',sans-serif;font-variant-numeric:tabular-nums;color:#161311;max-width:420px} .ds-panel h3{margin:0 0 8px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#1E4D33} .ds-row{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 0;border-radius:12px;cursor:pointer} .ds-row+.ds-row{border-top:1px solid #D9D4C9} .ds-row:hover{background:rgba(22,19,17,.04)} .ds-row:focus-visible{outline:2px solid #1E4D33} .ds-b{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #161311;box-sizing:border-box;display:grid;place-items:center;color:#F7F5EF;font-weight:700;font-size:21px} .ds-txt{flex:1;display:flex;flex-direction:column} .ds-txt strong{font-size:16px;line-height:22px;font-weight:600} .ds-txt span{font-size:14px;line-height:20px;color:#5B564E} .ds-row em{font-style:normal;font-size:14px;font-weight:600;color:#B4381F} .ds-row em.ds-far{color:#5B564E} .ds-chip{align-self:flex-start;margin-top:4px;padding:2px 6px;border-radius:6px;background:#F8E6B8;color:#3F2C00!important;font-size:11px!important;line-height:15px!important;font-weight:600;letter-spacing:.4px}"
+    },
+    {
+      "name": "Colour Swatches",
+      "kind": "chip",
+      "refersTo": "event-badge",
+      "description": "Pigment choices, each in a soot contour; selected shrinks inside an outer soot ring with a check.",
+      "html": "<div class=\"ds-sw\"><button style=\"--c:#1E4D33\" class=\"is-on\" aria-label=\"Verdigris\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\"><path d=\"M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\" fill=\"#F7F5EF\"/></svg></button><button style=\"--c:#23395B\" aria-label=\"Neelam\"></button><button style=\"--c:#8E2A17\" aria-label=\"Red ochre\"></button><button style=\"--c:#2B2724\" aria-label=\"Soot\"></button></div>",
+      "css": ".ds-sw{display:flex;gap:12px;padding:8px} .ds-sw button{width:44px;height:44px;border-radius:50%;border:0;padding:0;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle,var(--c) 0 17px,#161311 17px 19px,transparent 19px)} .ds-sw button.is-on{background:radial-gradient(circle,var(--c) 0 14.5px,#161311 14.5px 16.5px,transparent 16.5px 19px,#161311 19px 21.5px,transparent 21.5px)} .ds-sw button:hover{filter:brightness(1.1)} .ds-sw button:focus-visible{outline:2px solid #DFA32A;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Mural Pigments",
+    "overview": "A working calendar painted in the five Kerala temple-mural pigments (panchavarna). Every pigment has a job and keeps it: verdigris green owns the shell, red ochre marks today, Sundays and the one primary action, turmeric marks star days and Malayalam-month lines, soot is the ink and the contour that holds every coloured mark, and lime-white is the ground the calendar is painted on. Colour is never ambient decoration; if a pigment appears, it is saying something about a date.\n\nThe screen is dense but calm: a heavy green header carrying the English month at display size with the Malayalam month span and Kollam year beneath it in turmeric, a lime-white month grid, and white panels with hairline edges below. A single type family, Anek Malayalam, carries both scripts, with tabular figures everywhere so dates align. Rank comes from weight and case before size. Dark mode keeps the world: the ground turns to soot, the shell deepens, and the pigments stay recognisably the same.\n\nThe world explicitly refuses the category default: a grey Material calendar with pastel event chips and a balloon icon.",
+    "keyCharacteristics": [
+      "Pigments carry meaning; each colour has one job.",
+      "A soot contour (1.2 to 2dp) holds every coloured mark: badges, rings, diamonds, swatches, the Add button.",
+      "Dates are circled, never covered: rings sit around the numeral and never hide it.",
+      "One family (Anek Malayalam) for English and Malayalam, tabular figures throughout.",
+      "Flat, tonal depth: green shell, lime ground, white panels with hairlines."
+    ],
+    "rules": [
+      {
+        "name": "The One Job Rule",
+        "body": "Each pigment does one job. Green is shell, red ochre is today / Sunday / the main action, turmeric is star days and Malayalam-month marks. Never use red ochre or turmeric as general decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contour Rule",
+        "body": "Every coloured mark sits inside a contour: 2dp on badges 40dp and up, 1.5dp below that and on the Add button, 1.2dp hairlines either side of a day ring, about 13% of the width on a star diamond. Marks on a pigment use the soot contour; rings drawn on the ground use the ground contour. A pigment without its contour is unfinished.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fill vs Ink Rule",
+        "body": "Fills use the true pigment; text on the ground uses the ink variant that clears contrast (turmeric-ink on light, ochre-ink-dark on dark).",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight Before Size Rule",
+        "body": "Rank first by weight and case, then by size. The scale has few sizes; a marked date is bold, not bigger.",
+        "section": "typography"
+      },
+      {
+        "name": "The Room for Malayalam Rule",
+        "body": "Never clip a Malayalam word or a day numeral; text survives 1.3x font scale. Grid cells grow with font scale (min height 58dp x scale up to 1.4) instead of shrinking type.",
+        "section": "typography"
+      },
+      {
+        "name": "The Drawn Edge Rule",
+        "body": "Separation comes from hairlines and contours, never from drop shadows or blur.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** give every coloured mark a contour: soot on pigment marks (2dp at 40dp and above, 1.5dp below), the ground contour on rings drawn on the ground.",
+      "**Do** keep verdigris (or the user's chosen shell) on the header and bottom bar only, with lime ink.",
+      "**Do** use red ochre for today, Sundays, near-term counts and the single primary action (the header Add button).",
+      "**Do** use turmeric for star days and Malayalam-month marks; use turmeric ink (#9A6A00) for turmeric text on the light ground.",
+      "**Do** circle dates with the person's pigment and keep the numeral fully visible.",
+      "**Do** set every style in Anek Malayalam with tabular figures, ranking by weight and case before size.",
+      "**Do** strike through and fade dates that have passed rather than removing them.",
+      "**Do** separate panels with a 1dp hairline on white, 20dp corners, 18dp padding."
+    ],
+    "donts": [
+      "**Don't** use pastel event chips or fill a whole day cell with colour; it covers the date.",
+      "**Don't** add drop shadows or blur to panels or badges; depth is tonal and drawn.",
+      "**Don't** introduce a second type family, for display or otherwise.",
+      "**Don't** use red ochre or turmeric decoratively or for anything other than their jobs.",
+      "**Don't** let meaning rely on colour alone: rings pair with initials and names, star days with the diamond shape, today with a filled disc.",
+      "**Don't** shrink or clip Malayalam text to fit; let the cell grow."
+    ]
+  }
+}
