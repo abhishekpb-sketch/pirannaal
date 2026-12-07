@@ -76,5 +76,15 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
   WhatsApp / call / message (also on reminders), collapsible next pirannaals, warmer dark theme, GitHub update checker.
 - Debug builds include `DebugReceiver` (src/debug) to seed/remove demo people: never ships in release.
   OnePlus Phone Manager flags debug installs as a "risk"; release installs are not flagged.
-- Still proposals awaiting approval: widget, sraddham (death anniversary by star), today's panchangam card,
-  milestones (Shashtipoorthi, Sathabhishekam), family sharing, wish templates, "wished" check-off, tithi dates.
+- Still proposals awaiting approval: today's panchangam card, milestones (Shashtipoorthi, Sathabhishekam),
+  family sharing, wish templates, "wished" check-off, tithi dates.
+
+## To do (approved by the user, 2026-12-08)
+
+- [x] Call / WhatsApp buttons on the reminder and on the person's page (done in 1.1.0; also Message on the page).
+- [ ] Home-screen widget with the next few dates (birthdays, anniversaries, pirannaals; tap opens the person).
+- [ ] Death anniversaries by star (sraddham): a new kind, observed on the birth-star-style naal of the death in its
+      Malayalam month, but when the star comes twice in the month the FIRST occurrence is taken (opposite of
+      pirannaal), still with the 6-nazhika check (source: Uthara masapanchangam note). Needs its own rule in
+      PirannaalEngine (TwiceRule for sraddham), wording ("Achan's sraddham"), and tests against Uthara's
+      "ശ്രാദ്ധം" lines, which the archived pages also list per day.
