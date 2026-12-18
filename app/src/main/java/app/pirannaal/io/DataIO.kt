@@ -37,6 +37,7 @@ object DataIO {
             put("color", String.format("#%08X", e.color))
             put("notes", e.notes); put("notify", e.notify)
             e.phone?.let { put("phone", it) }
+            e.reminders?.let { put("reminders", it) }
             e.deletedAt?.let { put("deletedAt", it) }
         })
         return JSONObject().apply {
@@ -62,6 +63,7 @@ object DataIO {
                 notes = o.optString("notes", ""),
                 notify = o.optBoolean("notify", true),
                 phone = o.optString("phone", "").ifBlank { null },
+                reminders = if (o.has("reminders") && !o.isNull("reminders")) o.getString("reminders") else null,
                 deletedAt = if (o.has("deletedAt")) o.getLong("deletedAt") else null,
             )
         }

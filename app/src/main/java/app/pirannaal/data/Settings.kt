@@ -27,8 +27,8 @@ data class Settings(
     val place: Place = Places.default,
     val placeTipDismissed: Boolean = false,
     val rules: Rules = Rules(),
-    /** Days before the event to remind: 0 = on the day. */
-    val remindDays: Set<Int> = setOf(0, 1),
+    /** Default reminder times for everyone (see [app.pirannaal.domain.Lead]): 0 = on the day. */
+    val remindLeads: Set<Int> = setOf(0, 1),
     /** Minutes after midnight. */
     val remindAt: Int = 9 * 60,
     val remindDates: Boolean = true,
@@ -79,7 +79,8 @@ class SettingsStore(context: Context) {
                 star = enumOr(p.getString("starRule", null), d.rules.star),
                 twice = enumOr(p.getString("twiceRule", null), d.rules.twice),
             ),
-            remindDays = p.getStringSet("remindDays", null)?.mapNotNull { it.toIntOrNull() }?.toSet() ?: d.remindDays,
+            // Stored under the old key: earlier versions kept only days-before here, which are still valid leads.
+            remindLeads = p.getStringSet("remindDays", null)?.mapNotNull { it.toIntOrNull() }?.let(app.pirannaal.domain.Lead::normalize) ?: d.remindLeads,
             remindAt = p.getInt("remindAt", d.remindAt),
             remindDates = p.getBoolean("remindDates", d.remindDates),
             remindPirannaals = p.getBoolean("remindPirannaals", d.remindPirannaals),
@@ -109,7 +110,7 @@ class SettingsStore(context: Context) {
             .putString("sunriseMode", s.rules.sunrise.name)
             .putString("starRule", s.rules.star.name)
             .putString("twiceRule", s.rules.twice.name)
-            .putStringSet("remindDays", s.remindDays.map { it.toString() }.toSet())
+            .putStringSet("remindDays", s.remindLeads.map { it.toString() }.toSet())
             .putInt("remindAt", s.remindAt)
             .putBoolean("remindDates", s.remindDates)
             .putBoolean("remindPirannaals", s.remindPirannaals)

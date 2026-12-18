@@ -14,7 +14,17 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import app.pirannaal.data.DarkMode
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigation.NavBackStackEntry
+import app.pirannaal.ui.LocalNavScope
+import app.pirannaal.ui.LocalSharedScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -121,36 +131,67 @@ class MainActivity : ComponentActivity() {
 
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
+/** The new-person form opened from the add button (not "add on this day", which comes from a sheet). */
+private fun NavBackStackEntry.isAddForm() =
+    destination.route?.startsWith("edit/") == true && arguments?.getLong("id") == 0L && arguments?.getString("date") == null
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isAddTransform() =
+    (initialState.destination.route == Routes.HOME && targetState.isAddForm()) ||
+        (targetState.destination.route == Routes.HOME && initialState.isAddForm())
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 @androidx.compose.runtime.Composable
 private fun AppNavHost(controller: NavHostController, nav: Nav, vm: MainViewModel) {
-    NavHost(
-        controller, startDestination = Routes.HOME,
-        enterTransition = { slideInHorizontally(tween(280, easing = EmphasizedDecelerate)) { it / 10 } + fadeIn(tween(200, delayMillis = 40)) },
-        exitTransition = { slideOutHorizontally(tween(280, easing = EmphasizedDecelerate)) { -it / 10 } + fadeOut(tween(100)) },
-        popEnterTransition = { slideInHorizontally(tween(280, easing = EmphasizedDecelerate)) { -it / 10 } + fadeIn(tween(200, delayMillis = 40)) },
-        popExitTransition = { slideOutHorizontally(tween(280, easing = EmphasizedDecelerate)) { it / 10 } + fadeOut(tween(100)) },
-    ) {
-        composable(Routes.HOME) { HomeScreen(vm, nav) }
-        composable("event/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
-            DetailScreen(vm, it.arguments!!.getLong("id"), nav)
+    SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedScope provides this) {
+            NavHost(
+                controller, startDestination = Routes.HOME,
+                // Home and the add form hold still: the add button itself grows into the form (Motion.kt).
+                enterTransition = {
+                    if (isAddTransform()) EnterTransition.None
+                    else slideInHorizontally(tween(280, easing = EmphasizedDecelerate)) { it / 10 } + fadeIn(tween(200, delayMillis = 40))
+                },
+                exitTransition = {
+                    if (isAddTransform()) ExitTransition.None
+                    else slideOutHorizontally(tween(280, easing = EmphasizedDecelerate)) { -it / 10 } + fadeOut(tween(100))
+                },
+                popEnterTransition = {
+                    if (isAddTransform()) EnterTransition.None
+                    else slideInHorizontally(tween(280, easing = EmphasizedDecelerate)) { -it / 10 } + fadeIn(tween(200, delayMillis = 40))
+                },
+                popExitTransition = {
+                    if (isAddTransform()) ExitTransition.None
+                    else slideOutHorizontally(tween(280, easing = EmphasizedDecelerate)) { it / 10 } + fadeOut(tween(100))
+                },
+            ) {
+                composable(Routes.HOME) { Scoped(this) { HomeScreen(vm, nav) } }
+                composable("event/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                    DetailScreen(vm, it.arguments!!.getLong("id"), nav)
+                }
+                composable(
+                    "edit/{id}?date={date}",
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.LongType },
+                        navArgument("date") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    ),
+                ) {
+                    val date = it.arguments?.getString("date")?.let { s -> runCatching { LocalDate.parse(s) }.getOrNull() }
+                    Scoped(this) { EditScreen(vm, it.arguments!!.getLong("id"), date, nav) }
+                }
+                composable(Routes.SETTINGS) { SettingsScreen(vm, nav) }
+                composable(Routes.REMINDERS) { RemindersScreen(vm, nav) }
+                composable(Routes.TROUBLESHOOT) { TroubleshootScreen(vm, nav) }
+                composable(Routes.LOCATION) { LocationScreen(vm, nav) }
+                composable(Routes.TRASH) { TrashScreen(vm, nav) }
+                composable(Routes.IMPORT) { ImportScreen(vm, nav) }
+                composable(Routes.SYNC) { SyncScreen(vm, nav) }
+                composable("info/{kind}") { InfoScreen(it.arguments?.getString("kind") ?: "how", nav) }
+            }
         }
-        composable(
-            "edit/{id}?date={date}",
-            arguments = listOf(
-                navArgument("id") { type = NavType.LongType },
-                navArgument("date") { type = NavType.StringType; nullable = true; defaultValue = null },
-            ),
-        ) {
-            val date = it.arguments?.getString("date")?.let { s -> runCatching { LocalDate.parse(s) }.getOrNull() }
-            EditScreen(vm, it.arguments!!.getLong("id"), date, nav)
-        }
-        composable(Routes.SETTINGS) { SettingsScreen(vm, nav) }
-        composable(Routes.REMINDERS) { RemindersScreen(vm, nav) }
-        composable(Routes.TROUBLESHOOT) { TroubleshootScreen(vm, nav) }
-        composable(Routes.LOCATION) { LocationScreen(vm, nav) }
-        composable(Routes.TRASH) { TrashScreen(vm, nav) }
-        composable(Routes.IMPORT) { ImportScreen(vm, nav) }
-        composable(Routes.SYNC) { SyncScreen(vm, nav) }
-        composable("info/{kind}") { InfoScreen(it.arguments?.getString("kind") ?: "how", nav) }
     }
+}
+
+@androidx.compose.runtime.Composable
+private fun Scoped(scope: AnimatedVisibilityScope, content: @androidx.compose.runtime.Composable () -> Unit) {
+    CompositionLocalProvider(LocalNavScope provides scope, content = content)
 }

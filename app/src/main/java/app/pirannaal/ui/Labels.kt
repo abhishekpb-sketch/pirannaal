@@ -92,7 +92,9 @@ class Labels(private val ctx: Context, private val s: Settings) {
 
     // ---------------------------------------------------------------- dates and times
 
-    private fun fmt(p: String) = DateTimeFormatter.ofPattern(p, locale)
+    // Parsing a pattern is slow next to formatting with it, and lists format hundreds of dates while scrolling.
+    private val formatters = HashMap<String, DateTimeFormatter>()
+    private fun fmt(p: String): DateTimeFormatter = synchronized(formatters) { formatters.getOrPut(p) { DateTimeFormatter.ofPattern(p, locale) } }
     fun dateFull(d: LocalDate): String = d.format(fmt("EEEE, d MMMM yyyy"))
     fun dateMedium(d: LocalDate): String = d.format(fmt("EEE, d MMM yyyy"))
     fun dateNoYear(d: LocalDate): String = d.format(fmt("EEEE, d MMM"))
@@ -110,6 +112,31 @@ class Labels(private val ctx: Context, private val s: Settings) {
         val m = (kotlin.math.abs(sec) + 30) / 60
         return if (m >= 60) str(R.string.duration_hm, m / 60, m % 60) else str(R.string.duration_m, m)
     }
+
+    /** Minutes after midnight as a clock time, e.g. 9:00 AM. */
+    fun clock(minuteOfDay: Int): String = java.time.LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(fmt("h:mm a"))
+
+    // ---------------------------------------------------------------- reminders
+
+    /** One reminder choice: "1 week before", "1 hour before midnight". */
+    fun lead(l: Int): String = when (l) {
+        0 -> str(R.string.on_the_day)
+        1 -> str(R.string.one_day_before)
+        2 -> str(R.string.two_days_before)
+        7 -> str(R.string.one_week_before)
+        14 -> str(R.string.two_weeks_before)
+        app.pirannaal.domain.Lead.EVE_1H -> str(R.string.eve_1h)
+        app.pirannaal.domain.Lead.EVE_2H -> str(R.string.eve_2h)
+        else -> l.toString()
+    }
+
+    fun leads(set: Set<Int>): String =
+        if (set.isEmpty()) str(R.string.reminders_off) else app.pirannaal.domain.Lead.ordered(set).joinToString(" · ") { lead(it) }
+
+    /** "In 1 hour" / "In 25 minutes": how long until midnight when a night-before reminder is shown. */
+    fun inTime(minutes: Int): String =
+        if (minutes >= 50) ((minutes + 30) / 60).coerceAtLeast(1).let { h -> ctx.resources.getQuantityString(R.plurals.in_hours, h, h) }
+        else ctx.resources.getQuantityString(R.plurals.in_minutes, minutes, minutes)
 
     fun whenShort(days: Int): String = when (days) {
         0 -> str(R.string.today)

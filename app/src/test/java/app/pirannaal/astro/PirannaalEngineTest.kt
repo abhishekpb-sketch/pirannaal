@@ -52,6 +52,25 @@ class PirannaalEngineTest {
         }
     }
 
+    @Test fun birthMonthIsCertainExceptBeforeSunriseOnTheFirstDay() {
+        val mode = SunCalc.Mode.TRADITIONAL
+        // 9 May 2000: Medam either way; Punartham until about 9:47, then Pooyam (the time decides).
+        val d = LocalDate.of(2000, 5, 9)
+        assertEquals(listOf(month("Medam")), engine.birthMonths(d, mode))
+        val stars = engine.starsOnDay(d)
+        assertEquals(listOf(star("Punartham"), star("Pooyam")), stars.map { it.star })
+        assertTrue("Punartham ends ${Instant.ofEpochSecond(stars[0].end)}", abs(stars[0].end - ist("2000-05-09T09:47:00")) < 120)
+
+        // The day Edavam 2000 begins: before sunrise it is still the last day of Medam.
+        val first = engine.monthSpanContaining(LocalDate.of(2000, 5, 20), mode).firstDay
+        val rise = engine.sunrise(first, mode)
+        assertEquals(listOf(month("Medam"), month("Edavam")), engine.birthMonths(first, mode))
+        assertEquals(listOf(month("Medam")), engine.birthMonths(first, mode, at = rise - 60))
+        assertEquals(listOf(month("Edavam")), engine.birthMonths(first, mode, at = rise + 60))
+        // The day after, Edavam whatever the time.
+        assertEquals(listOf(month("Edavam")), engine.birthMonths(first.plusDays(1), mode))
+    }
+
     @Test fun traditionalSunriseMatchesUthara() {
         val cases = listOf(
             "2026-11-17" to "06:20:36", "2026-12-02" to "06:27:05", "2026-12-14" to "06:33:14",

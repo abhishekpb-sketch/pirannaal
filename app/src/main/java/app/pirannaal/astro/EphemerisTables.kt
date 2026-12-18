@@ -1,7 +1,7 @@
 package app.pirannaal.astro
 
-import java.io.DataInputStream
 import java.io.InputStream
+import java.nio.ByteBuffer
 
 /**
  * Nakshatra transitions and sankrantis precomputed from NASA JPL DE440 (see tools/ephemeris).
@@ -16,20 +16,24 @@ class EphemerisTables(nakshatraBin: InputStream, sankrantiBin: InputStream) {
     private val sanFirstSign: Int
 
     init {
-        DataInputStream(nakshatraBin.buffered()).use { inp ->
-            require(inp.readInt() == MAGIC_NAK) { "bad nakshatra table" }
-            val n = inp.readInt()
-            nakFirst = inp.readInt()
+        // Read each file in one go and decode from memory (big-endian, as written by generate_tables.py):
+        // far quicker at app start than ~90,000 small stream reads.
+        nakshatraBin.use { stream ->
+            val inp = ByteBuffer.wrap(stream.readBytes())
+            require(inp.getInt() == MAGIC_NAK) { "bad nakshatra table" }
+            val n = inp.getInt()
+            nakFirst = inp.getInt()
             val times = LongArray(n)
-            times[0] = inp.readLong()
-            for (k in 1 until n) times[k] = times[k - 1] + inp.readInt()
+            times[0] = inp.getLong()
+            for (k in 1 until n) times[k] = times[k - 1] + inp.getInt()
             nakTimes = times
         }
-        DataInputStream(sankrantiBin.buffered()).use { inp ->
-            require(inp.readInt() == MAGIC_SAN) { "bad sankranti table" }
-            val m = inp.readInt()
-            sanFirstSign = inp.readInt()
-            sanTimes = LongArray(m) { inp.readLong() }
+        sankrantiBin.use { stream ->
+            val inp = ByteBuffer.wrap(stream.readBytes())
+            require(inp.getInt() == MAGIC_SAN) { "bad sankranti table" }
+            val m = inp.getInt()
+            sanFirstSign = inp.getInt()
+            sanTimes = LongArray(m) { inp.getLong() }
         }
     }
 

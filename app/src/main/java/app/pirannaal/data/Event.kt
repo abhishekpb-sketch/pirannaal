@@ -43,6 +43,8 @@ data class Event(
     val contactKey: String? = null,
     /** Phone number for WhatsApp / call / message, as typed or picked from contacts. */
     val phone: String? = null,
+    /** This person's own reminder times (see [app.pirannaal.domain.Lead]); null = the default from Settings. */
+    val reminders: String? = null,
     val deletedAt: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
@@ -101,7 +103,7 @@ interface EventDao {
     suspend fun purgeTrashOlderThan(before: Long)
 }
 
-@Database(entities = [Event::class], version = 2, exportSchema = true)
+@Database(entities = [Event::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun events(): EventDao
 
@@ -110,6 +112,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE events ADD COLUMN phone TEXT")
+            }
+        }
+
+        /** v3 adds per-person reminder times. Existing rows get null, which means "use the default". */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE events ADD COLUMN reminders TEXT")
             }
         }
     }

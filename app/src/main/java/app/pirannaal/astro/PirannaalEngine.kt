@@ -171,6 +171,22 @@ class PirannaalEngine(private val tables: EphemerisTables, val place: Place) {
         return span
     }
 
+    /**
+     * The Malayalam month someone born on civil date [d] was born in. The Malayalam day starts at
+     * sunrise, so the hours before it still belong to the previous date: on the day a month begins, a
+     * birth before sunrise falls in the old month. Without the birth time [at] that day gives two
+     * months (the old one first); every other day, and any day with the time known, gives one.
+     */
+    fun birthMonths(d: LocalDate, mode: SunCalc.Mode = SunCalc.Mode.TRADITIONAL, at: Long? = null): List<Int> {
+        val early = monthSpanContaining(d.minusDays(1), mode).month
+        val late = monthSpanContaining(d, mode).month
+        return when {
+            early == late -> listOf(late)
+            at != null -> listOf(if (at < sunrise(d, mode)) early else late)
+            else -> listOf(early, late)
+        }
+    }
+
     fun malayalamDate(d: LocalDate, mode: SunCalc.Mode = SunCalc.Mode.TRADITIONAL): MalayalamDate {
         val s = monthSpanContaining(d, mode)
         return MalayalamDate(s.meYear, s.month, s.dayNumber(d))

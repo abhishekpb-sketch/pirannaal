@@ -155,19 +155,19 @@
     <string name="malayalam_month">Malayalam month</string>
     <string name="birth_star">Birth star (naal)</string>
     <string name="from_dob">From the date of birth</string>
-    <string name="all_day">all day</string>
     <string name="until_time">until %1$s</string>
     <string name="from_time">from %1$s</string>
     <string name="add_birth_time">Add birth time for the exact star</string>
     <string name="born_at">Born at %1$s</string>
     <string name="birth_time">Birth time</string>
-    <string name="star_at_birth">At the time of birth the star was %1$s.</string>
     <string name="before_sunrise_note">Born before sunrise: by Malayalam reckoning the day still belonged to the previous date.</string>
-    <string name="use_this">Use this</string>
     <string name="suggest_note">Suggestions use times for %1$s. If you\'re unsure, check the horoscope (jathakam).</string>
     <string name="remind_on_pirannaal">Remind me on the pirannaal every year</string>
     <string name="colour">Colour</string>
-    <string name="notify_person">Notifications for this person</string>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_off">Off</string>
+    <string name="midnight_wish">For a midnight wish</string>
+    <string name="midnight_wish_sub">Comes on time the night before, so you\'re ready to call or message at 12.</string>
     <string name="err_name">Please enter a name.</string>
     <string name="err_pirannaal_partial">Choose both the Malayalam month and the birth star, or clear them.</string>
     <string name="err_nothing">Add an English date or a pirannaal (month and star).</string>
@@ -260,19 +260,29 @@
     <string name="test_notification_text">This is how a birthday or pirannaal reminder will look.</string>
     <string name="notifications_blocked">Notifications are turned off for this app, so reminders can\'t be shown.</string>
     <string name="remind_time">Reminder time</string>
-    <string name="remind_when">Remind me</string>
+    <string name="remind_when">By default, remind me</string>
     <string name="on_the_day">On the day</string>
     <string name="one_day_before">1 day before</string>
     <string name="two_days_before">2 days before</string>
-    <string name="three_days_before">3 days before</string>
     <string name="one_week_before">1 week before</string>
     <string name="two_weeks_before">2 weeks before</string>
-    <string name="one_month_before">30 days before</string>
+    <string name="eve_1h">1 hour before midnight</string>
+    <string name="eve_2h">2 hours before midnight</string>
+    <string name="night_before_at">%1$s the night before</string>
+    <string name="at_midnight">At midnight</string>
+    <plurals name="in_hours">
+        <item quantity="one">In %d hour</item>
+        <item quantity="other">In %d hours</item>
+    </plurals>
+    <plurals name="in_minutes">
+        <item quantity="one">In %d minute</item>
+        <item quantity="other">In %d minutes</item>
+    </plurals>
     <string name="remind_what">Remind me about</string>
     <string name="remind_dates">English dates</string>
     <string name="remind_pirannaals">Pirannaals</string>
     <string name="send_test">Send a test</string>
-    <string name="reminder_footer">You can turn reminders off for one person from their page (Edit → Notifications for this person).</string>
+    <string name="reminder_footer">Each person can have their own reminders, or none: open them → Edit → Reminders.</string>
 
     <!-- Troubleshoot -->
     <string name="ts_ok">All good.</string>

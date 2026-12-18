@@ -67,13 +67,29 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
 ## Decisions & open points
 
 - Default place Kochi; user can pick any Kerala district, Gulf/abroad cities, GPS, or coordinates.
-- Reminders use one daily `setExactAndAllowWhileIdle` alarm (USE_EXACT_ALARM). SpendPilot measured OnePlus stretching
-  such alarms by up to ~1 h; fine for birthday reminders. Switch to `setAlarmClock` if on-the-minute delivery is wanted.
+- Reminders: each person follows the default (Settings → Notifications) or has their own set of "leads"
+  (`Event.reminders`, see `domain/ReminderPlan.kt`): days before at the reminder time (0, 1, 2, 7, 14) and/or
+  1 or 2 hours before midnight the night before, for midnight wishes. 3 and 30 days were dropped on 2026-12-19
+  (user: too many choices); stored 3/30 are read as 2/14 (`Lead.normalize`). On the form it is one collapsed row
+  ("Reminders · On the day · 1 day before") that opens to checkboxes; ticking none means off (`notify = false`).
+- Pirannaal from the date of birth (user, 2026-12-19): the month is filled in when the date settles it, and only
+  then. On the day a Malayalam month begins, a birth before sunrise is still in the old month, so without a birth
+  time both months are offered and neither is chosen (`PirannaalEngine.birthMonths`). The star is filled in the
+  same way when only one star ran that day or the birth time is known; otherwise the day's stars are offered.
+  Filled-in values never replace a hand-picked one (except when a birth time is added) and are taken back if the
+  date changes so it no longer settles them. The days-before ones use one daily
+  `setExactAndAllowWhileIdle` alarm (SpendPilot measured OnePlus stretching these by up to ~1 h; fine for them).
+  The night-before ones use `setAlarmClock`, armed only for the next two nights that have one, because a late midnight
+  reminder is useless; the status bar shows the alarm icon on those evenings only.
 - The original app's paid features (share, export, print, sync) are all included free. "Sync" writes to a phone
   calendar (e.g. Google Calendar) rather than a cloud account of our own.
 - Design world "Mural pigments" (DESIGN.md, PRODUCT.md, .impeccable/): chosen by the user on 2026-12-08.
 - 1.1.0 (2026-12-08): bottom-right + button, swipe between tabs, pirannaal optional per person, phone number with
   WhatsApp / call / message (also on reminders), collapsible next pirannaals, warmer dark theme, GitHub update checker.
+- 1.2.0 (2026-12-19): per-person reminders incl. a week or two ahead and the night before (simple checkbox
+  list); month (and star, when certain) filled in from the date of birth; the add button opens
+  into the form (container transform); faster start (tables read in one go on a background thread, off-screen pages
+  built after the first frame), cached month grids, lighter list rows. DB v3 adds `reminders` (migration 2→3).
 - Debug builds include `DebugReceiver` (src/debug) to seed/remove demo people: never ships in release.
   OnePlus Phone Manager flags debug installs as a "risk"; release installs are not flagged.
 - Still proposals awaiting approval: today's panchangam card, milestones (Shashtipoorthi, Sathabhishekam),

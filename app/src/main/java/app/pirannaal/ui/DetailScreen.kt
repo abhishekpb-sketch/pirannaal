@@ -1,7 +1,6 @@
 package app.pirannaal.ui
 
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import app.pirannaal.ui.theme.LocalWorld
 import androidx.compose.foundation.clickable
@@ -24,8 +23,7 @@ import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -56,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pirannaal.R
 import app.pirannaal.astro.Malayalam
 import app.pirannaal.domain.OccType
+import app.pirannaal.domain.ReminderPlan
 import app.pirannaal.domain.Occurrence
 import app.pirannaal.domain.Zodiac
 import kotlinx.coroutines.Dispatchers
@@ -124,13 +123,19 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                             ReachButton(Icons.Rounded.Sms, stringResource(R.string.message)) { app.pirannaal.io.Reach.sms(ctx, phone) }
                         }
                     }
-                    if (!event.notify) {
-                        Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.NotificationsOff, null, Modifier.size(16.dp), tint = w.onShellMuted)
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.reminders_off_person), style = MaterialTheme.typography.bodySmall, color = w.onShellMuted)
-                        }
+                    // When this person's dates will be announced, so there are no surprises (or missed gifts).
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.Top) {
+                        Icon(
+                            if (event.notify) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null,
+                            Modifier.padding(top = 1.dp).size(16.dp), tint = w.onShellMuted,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (!event.notify) stringResource(R.string.reminders_off_person)
+                            else labels.leads(ReminderPlan.leadsFor(event, settings.remindLeads)),
+                            style = MaterialTheme.typography.bodySmall, color = w.onShellMuted,
+                        )
                     }
                 }
             }
@@ -198,9 +203,9 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(stringResource(R.string.how_worked_out), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                            Icon(if (showHow) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+                            ExpandChevron(showHow, tint = MaterialTheme.colorScheme.primary)
                         }
-                        AnimatedVisibility(showHow) {
+                        Reveal(showHow) {
                             Column {
                                 val lines = remember(p, labels) { labels.explain(p) }
                                 lines.forEachIndexed { i, l ->
@@ -223,9 +228,9 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(stringResource(R.string.next_pirannaals), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                                Icon(if (showLater) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+                                ExpandChevron(showLater, tint = MaterialTheme.colorScheme.primary)
                             }
-                            AnimatedVisibility(showLater) {
+                            Reveal(showLater) {
                                 Column {
                                     later.forEach { o ->
                                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

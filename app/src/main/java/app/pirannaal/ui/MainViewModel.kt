@@ -24,6 +24,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.YearMonth
+import app.pirannaal.astro.OutOfRangeException
+
+/** What a calendar cell shows: Malayalam day, the star at sunrise, and whose day it is. */
+data class DayInfo(val date: LocalDate, val malDay: Int, val malMonthStart: Int?, val star: Int?, val occ: List<Occurrence>)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -70,8 +75,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val yearCache = HashMap<String, Map<LocalDate, List<Occurrence>>>()
 
+    private fun yearKey(year: Int, ev: List<Event>, c: Calc) = "$year/${ev.hashCode()}/${c.settings.place}/${c.settings.rules}"
+
+    /** Already worked out, or null: lets a screen draw at once instead of filling in a frame later. */
+    fun cachedYear(year: Int, ev: List<Event>, c: Calc): Map<LocalDate, List<Occurrence>>? =
+        synchronized(yearCache) { yearCache[yearKey(year, ev, c)] }
+
     suspend fun yearOccurrences(year: Int, ev: List<Event>, c: Calc): Map<LocalDate, List<Occurrence>> {
-        val key = "$year/${ev.hashCode()}/${c.settings.place}/${c.settings.rules}"
+        val key = yearKey(year, ev, c)
         synchronized(yearCache) { yearCache[key]?.let { return it } }
         val result = withContext(Dispatchers.Default) {
             c.occ.between(ev, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31)).groupBy { it.date }
@@ -81,6 +92,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             yearCache[key] = result
         }
         return result
+    }
+
+    /** A day's Malayalam date and star at sunrise: the same whoever is in the calendar. */
+    data class DayAstro(val malDay: Int, val malMonthStart: Int?, val star: Int?)
+
+    // Months already worked out, so swiping back and forth (or jumping to Today) never recomputes them.
+    private val monthCache = object : LinkedHashMap<String, List<DayAstro>>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<DayAstro>>?) = size > 60
+    }
+
+    private fun monthKey(ym: YearMonth, c: Calc) = "$ym/${c.settings.place}/${c.settings.rules.sunrise}"
+
+    private fun computeMonth(ym: YearMonth, c: Calc): List<DayAstro> {
+        val e = c.engine
+        val mode = c.settings.rules.sunrise
+        return (1..ym.lengthOfMonth()).map { d ->
+            val date = ym.atDay(d)
+            try {
+                val md = e.malayalamDate(date, mode)
+                DayAstro(md.day, if (md.day == 1) md.month else null, e.starAtSunrise(date, mode).star)
+            } catch (_: OutOfRangeException) { DayAstro(0, null, null) }
+        }
+    }
+
+    private fun join(ym: YearMonth, astro: List<DayAstro>, occ: Map<LocalDate, List<Occurrence>>): List<DayInfo> =
+        astro.mapIndexed { i, a -> val date = ym.atDay(i + 1); DayInfo(date, a.malDay, a.malMonthStart, a.star, occ[date].orEmpty()) }
+
+    fun cachedMonthDays(ym: YearMonth, ev: List<Event>, c: Calc): List<DayInfo>? {
+        val astro = synchronized(monthCache) { monthCache[monthKey(ym, c)] } ?: return null
+        val occ = cachedYear(ym.year, ev, c) ?: return null
+        return join(ym, astro, occ)
+    }
+
+    suspend fun monthDays(ym: YearMonth, ev: List<Event>, c: Calc): List<DayInfo> {
+        val occ = yearOccurrences(ym.year, ev, c)
+        val key = monthKey(ym, c)
+        val astro = synchronized(monthCache) { monthCache[key] }
+            ?: withContext(Dispatchers.Default) { computeMonth(ym, c) }.also { synchronized(monthCache) { monthCache[key] = it } }
+        return join(ym, astro, occ)
     }
 
     // ---------------------------------------------------------------- edits

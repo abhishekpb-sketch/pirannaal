@@ -10,7 +10,21 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -50,8 +64,6 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Notifications
@@ -90,6 +102,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -105,7 +120,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -117,6 +131,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -142,12 +158,24 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import kotlin.math.sign
 import java.time.format.TextStyle as JTextStyle
 
 const val MIN_YEAR = 1901
 const val MAX_YEAR = 2148
 
 enum class Tab { CALENDAR, UPCOMING, PEOPLE }
+
+/**
+ * False for the first frame, then true: lets off-screen pages wait until the visible one is on screen,
+ * both at app start and when coming back to the home screen (where the return animation is running).
+ */
+@Composable
+fun rememberAfterFirstFrame(): Boolean {
+    var ready by remember { mutableStateOf(false) }
+    if (!ready) LaunchedEffect(Unit) { withFrameNanos { }; ready = true }
+    return ready
+}
 
 @Composable
 fun rememberLabels(settings: Settings): Labels {
@@ -172,6 +200,7 @@ fun HomeScreen(vm: MainViewModel, nav: Nav) {
 
     // Tabs are pages: swipe left/right between Calendar, Upcoming and People, or tap the bottom bar.
     val tabs = rememberPagerState(initialPage = 0) { Tab.entries.size }
+    val warm = rememberAfterFirstFrame()
     var dialog by remember { mutableStateOf<String?>(null) }
     var printYear by remember { mutableStateOf(today.year) }
     BackHandler(enabled = tabs.currentPage != 0) { scope.launch { tabs.animateScrollToPage(0) } }
@@ -230,15 +259,9 @@ fun HomeScreen(vm: MainViewModel, nav: Nav) {
                 )
             }
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { nav.edit(0, null) },
-                containerColor = w.ochre, contentColor = Color.White, shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.border(2.dp, w.contour, RoundedCornerShape(18.dp)),
-            ) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(30.dp)) }
-        },
+        floatingActionButton = { AddButton { nav.edit(0, null) } },
     ) { pad ->
-        HorizontalPager(tabs, Modifier.padding(pad).fillMaxSize(), beyondViewportPageCount = 2, key = { it }) { page ->
+        HorizontalPager(tabs, Modifier.padding(pad).fillMaxSize(), beyondViewportPageCount = if (warm) 2 else 0, key = { it }) { page ->
             when (Tab.entries[page]) {
                 Tab.CALENDAR -> CalendarTab(vm, nav, events, calc, settings, today, labels, onMenu, onSearch = { scope.launch { tabs.animateScrollToPage(Tab.UPCOMING.ordinal) } }) { printYear = it }
                 Tab.UPCOMING -> UpcomingTab(vm, nav, upcoming, events, calc, settings, today, labels, onMenu)
@@ -306,6 +329,39 @@ fun HomeScreen(vm: MainViewModel, nav: Nav) {
     }
 }
 
+/**
+ * The red-ochre add button. Tapping it opens the new-person form out of the button itself: the button
+ * grows to fill the screen while its pigment gives way to the ground the form is painted on, and the
+ * form shrinks back into it on Back or Save.
+ */
+@Composable
+private fun AddButton(onClick: () -> Unit) {
+    val w = LocalWorld.current
+    val ground = MaterialTheme.colorScheme.background
+    val add = rememberAddButtonContainer()
+    val t = LocalNavScope.current?.transition
+    val container: Color
+    val mark: Float
+    if (t != null) {
+        // Visible = resting on the home screen. Only the add form (a shared-bounds match) morphs the button.
+        val c by t.animateColor(
+            transitionSpec = { if (targetState == EnterExitState.Visible) tween(Motion.ADD_CLOSE - 60, delayMillis = 60) else tween(200) },
+            label = "addColor",
+        ) { st -> if (st == EnterExitState.Visible || !add.morphing) w.ochre else ground }
+        val a by t.animateFloat(
+            transitionSpec = { if (targetState == EnterExitState.Visible) tween(140, delayMillis = Motion.ADD_CLOSE - 140) else tween(90) },
+            label = "addMark",
+        ) { st -> if (st == EnterExitState.Visible || !add.morphing) 1f else 0f }
+        container = c; mark = a
+    } else {
+        container = w.ochre; mark = 1f
+    }
+    FloatingActionButton(
+        onClick = onClick, containerColor = container, contentColor = Color.White, shape = add.shape,
+        modifier = add.modifier.border(2.dp, w.contour.copy(alpha = w.contour.alpha * mark), add.shape),
+    ) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(30.dp).alpha(mark)) }
+}
+
 @Composable
 private fun OverflowMenu(onMenu: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -371,6 +427,9 @@ fun printHtml(ctx: Context, html: String, job: String) {
     wv.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
 
+/** What the header title shows, and where it sits in time (so a change can slide the way time moved). */
+private data class TitleState(val text: String, val order: Int = 0, val mode: Int = 0)
+
 /** The green header that opens every tab. */
 @Composable
 private fun TabHeader(
@@ -378,7 +437,9 @@ private fun TabHeader(
     subtitle: String?,
     onMenu: (String) -> Unit,
     titleClick: (() -> Unit)? = null,
-    titleIcon: ImageVector? = null,
+    titleExpanded: Boolean? = null,
+    titleOrder: Int = 0,
+    titleMode: Int = 0,
     leading: @Composable () -> Unit = {},
     trailing: @Composable () -> Unit = {},
     titleTrailing: @Composable () -> Unit = {},
@@ -400,19 +461,36 @@ private fun TabHeader(
                         .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BasicText(
-                        title, modifier = Modifier.weight(1f, fill = false), maxLines = 1,
-                        style = MaterialTheme.typography.displaySmall.copy(color = w.onShell),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = 36.sp, stepSize = 1.sp),
-                    )
-                    if (titleIcon != null) Icon(titleIcon, null, Modifier.padding(start = 4.dp).size(28.dp), tint = w.onShellMuted)
+                    // Next month slides in from the right, the previous one from the left; month ⇄ year cross-fades.
+                    AnimatedContent(
+                        TitleState(title, titleOrder, titleMode), Modifier.weight(1f, fill = false),
+                        transitionSpec = {
+                            val dir = (targetState.order - initialState.order).sign
+                            if (targetState.mode != initialState.mode || dir == 0) {
+                                fadeIn(tween(200, delayMillis = 60)) togetherWith fadeOut(tween(90))
+                            } else {
+                                (slideInHorizontally(tween(280, easing = Motion.EmphasizedDecelerate)) { it * dir / 5 } + fadeIn(tween(200, delayMillis = 40))) togetherWith
+                                    (slideOutHorizontally(tween(200, easing = Motion.Emphasized)) { -it * dir / 5 } + fadeOut(tween(100)))
+                            } using SizeTransform(clip = false) { _, _ -> tween(260, easing = Motion.Emphasized) }
+                        },
+                        contentAlignment = Alignment.CenterStart, label = "title",
+                    ) { t ->
+                        BasicText(
+                            t.text, maxLines = 1,
+                            style = MaterialTheme.typography.displaySmall.copy(color = w.onShell),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = 36.sp, stepSize = 1.sp),
+                        )
+                    }
+                    if (titleExpanded != null) ExpandChevron(titleExpanded, Modifier.padding(start = 4.dp), tint = w.onShellMuted, size = 28.dp)
                 }
                 titleTrailing()
             }
-            if (subtitle != null) Text(
-                subtitle, style = MaterialTheme.typography.titleSmall, color = w.shellAccent,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            if (subtitle != null) Crossfade(subtitle, animationSpec = tween(220), label = "subtitle") { sub ->
+                Text(
+                    sub, style = MaterialTheme.typography.titleSmall, color = w.shellAccent,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
             below()
         }
     }
@@ -423,9 +501,6 @@ private fun TabHeader(
 private fun monthIndex(ym: YearMonth) = (ym.year - MIN_YEAR) * 12 + ym.monthValue - 1
 private fun monthAt(index: Int) = YearMonth.of(MIN_YEAR + index / 12, index % 12 + 1)
 private const val MONTH_PAGES = (MAX_YEAR - MIN_YEAR + 1) * 12
-
-/** What a calendar cell shows: Malayalam day, the star at sunrise, and whose day it is. */
-private data class DayInfo(val date: LocalDate, val malDay: Int, val malMonthStart: Int?, val star: Int?, val occ: List<Occurrence>)
 
 /** Star or month name for a tight space: Malayalam script unless English names are chosen in an English UI. */
 private fun Labels.short(names: List<Malayalam.Name>, i: Int, style: NameStyle): String =
@@ -438,11 +513,13 @@ private fun CalendarTab(
 ) {
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = monthIndex(YearMonth.from(today))) { MONTH_PAGES }
+    val warm = rememberAfterFirstFrame()
     val shown = monthAt(pager.currentPage)
     var yearMode by rememberSaveable { mutableStateOf(false) }
     var yearShown by rememberSaveable { mutableStateOf(today.year) }
     var daySheet by remember { mutableStateOf<LocalDate?>(null) }
-    onYearShown(if (yearMode) yearShown else shown.year)
+    val yearForPrint = if (yearMode) yearShown else shown.year
+    SideEffect { onYearShown(yearForPrint) }
 
     val span by produceState<String?>(null, shown, calc, yearMode, yearShown) {
         value = withContext(Dispatchers.Default) {
@@ -468,7 +545,9 @@ private fun CalendarTab(
             subtitle = span ?: " ",
             onMenu = onMenu,
             titleClick = { if (yearMode) yearMode = false else { yearShown = shown.year; yearMode = true } },
-            titleIcon = if (yearMode) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            titleExpanded = yearMode,
+            titleOrder = if (yearMode) yearShown else pager.currentPage,
+            titleMode = if (yearMode) 1 else 0,
             titleTrailing = {
                 IconButton(onClick = {
                     if (yearMode) yearShown = (yearShown - 1).coerceAtLeast(MIN_YEAR)
@@ -481,35 +560,51 @@ private fun CalendarTab(
             },
             trailing = {
                 val onToday = !yearMode && shown == YearMonth.from(today)
-                if (!onToday) TextButton(
-                    onClick = { yearMode = false; scope.launch { pager.scrollToPage(monthIndex(YearMonth.from(today))) } },
-                    colors = ButtonDefaults.textButtonColors(contentColor = LocalWorld.current.onShell),
+                AnimatedVisibility(
+                    !onToday,
+                    enter = fadeIn(tween(Motion.QUICK)) + scaleIn(tween(Motion.QUICK, easing = Motion.EmphasizedDecelerate), initialScale = 0.85f),
+                    exit = fadeOut(tween(110)) + scaleOut(tween(110), targetScale = 0.85f),
                 ) {
-                    Icon(Icons.Rounded.Today, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.today))
+                    TextButton(
+                        onClick = { yearMode = false; scope.launch { pager.scrollToPage(monthIndex(YearMonth.from(today))) } },
+                        colors = ButtonDefaults.textButtonColors(contentColor = LocalWorld.current.onShell),
+                    ) {
+                        Icon(Icons.Rounded.Today, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.today))
+                    }
                 }
                 IconButton(onClick = onSearch) { Icon(Icons.Rounded.Search, stringResource(R.string.search)) }
             },
         )
-        if (yearMode) {
-            YearOverview(vm, yearShown, events, calc, settings, today, labels) { ym ->
-                yearMode = false
-                scope.launch { pager.scrollToPage(monthIndex(ym)) }
-            }
-        } else {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                WeekdayRow(settings.weekStart, labels)
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val cellW = (maxWidth - 16.dp) / 7
-                    val fontScale = LocalDensity.current.fontScale
-                    val cellH = maxOf(cellW * 1.08f, 58.dp * fontScale.coerceIn(1f, 1.4f))
-                    val weeks = (Math.floorMod(shown.atDay(1).dayOfWeek.value - settings.weekStart.value, 7) + shown.lengthOfMonth() + 6) / 7
-                    val gridH by animateDpAsState(cellH * weeks + 8.dp, tween(240), label = "gridH")
-                    HorizontalPager(pager, Modifier.fillMaxWidth().height(gridH), beyondViewportPageCount = 1, key = { it }, verticalAlignment = Alignment.Top) { page ->
-                        MonthGrid(vm, monthAt(page), events, calc, settings, today, labels, cellW, cellH) { daySheet = it }
-                    }
+        AnimatedContent(
+            yearMode, Modifier.fillMaxSize(),
+            transitionSpec = {
+                // Zooming out to the year: it settles from slightly larger; back in, the month grows into place.
+                fadeIn(tween(210, delayMillis = 70)) + scaleIn(tween(280, delayMillis = 40, easing = Motion.EmphasizedDecelerate), initialScale = if (targetState) 1.04f else 0.96f) togetherWith
+                    fadeOut(tween(90))
+            },
+            label = "yearMode",
+        ) { showYear ->
+            if (showYear) {
+                YearOverview(vm, yearShown, events, calc, settings, today, labels) { ym ->
+                    yearMode = false
+                    scope.launch { pager.scrollToPage(monthIndex(ym)) }
                 }
-                MonthList(vm, nav, shown, events, calc, settings, today, labels)
-                Spacer(Modifier.height(96.dp))
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    WeekdayRow(settings.weekStart, labels)
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val cellW = (maxWidth - 16.dp) / 7
+                        val fontScale = LocalDensity.current.fontScale
+                        val cellH = maxOf(cellW * 1.08f, 58.dp * fontScale.coerceIn(1f, 1.4f))
+                        val weeks = (Math.floorMod(shown.atDay(1).dayOfWeek.value - settings.weekStart.value, 7) + shown.lengthOfMonth() + 6) / 7
+                        val gridH by animateDpAsState(cellH * weeks + 8.dp, tween(240), label = "gridH")
+                        HorizontalPager(pager, Modifier.fillMaxWidth().height(gridH), beyondViewportPageCount = if (warm) 1 else 0, key = { it }, verticalAlignment = Alignment.Top) { page ->
+                            MonthGrid(vm, monthAt(page), events, calc, settings, today, labels, cellW, cellH) { daySheet = it }
+                        }
+                    }
+                    MonthList(vm, nav, shown, events, calc, settings, today, labels)
+                    Spacer(Modifier.height(96.dp))
+                }
             }
         }
     }
@@ -536,31 +631,28 @@ private fun MonthGrid(
     vm: MainViewModel, ym: YearMonth, events: List<Event>, calc: MainViewModel.Calc, settings: Settings,
     today: LocalDate, labels: Labels, cellW: Dp, cellH: Dp, onDay: (LocalDate) -> Unit,
 ) {
-    val days by produceState<List<DayInfo>?>(null, ym, events, calc) {
-        val occ = vm.yearOccurrences(ym.year, events, calc)
-        value = withContext(Dispatchers.Default) {
-            val e = calc.engine
-            val mode = calc.settings.rules.sunrise
-            (1..ym.lengthOfMonth()).map { d ->
-                val date = ym.atDay(d)
-                try {
-                    val md = e.malayalamDate(date, mode)
-                    DayInfo(date, md.day, if (md.day == 1) md.month else null, e.starAtSunrise(date, mode).star, occ[date].orEmpty())
-                } catch (_: OutOfRangeException) { DayInfo(date, 0, null, null, occ[date].orEmpty()) }
-            }
-        }
+    // A month seen before draws complete in its first frame; a new one fills in as soon as it is worked out.
+    val days by produceState(remember(ym, events, calc) { vm.cachedMonthDays(ym, events, calc) }, ym, events, calc) {
+        value = vm.monthDays(ym, events, calc)
     }
     val lead = Math.floorMod(ym.atDay(1).dayOfWeek.value - settings.weekStart.value, 7)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val labelSize = remember(days, cellW, settings.nameStyle) {
-        val texts = days.orEmpty().map { cellLabel(it, labels, settings) }
+    val texts = days.orEmpty().map { cellLabel(it, labels, settings) }
+    val labelSize = remember(texts, cellW, density) {
         // These corner labels are kept at a fixed physical size (not font-scaled) so they always fit;
         // the day sheet repeats them at readable size.
         val avail = with(density) { (cellW - 6.dp).toPx() }
         val fs = density.fontScale
-        var size = 10.5f
-        while (size > 5.5f && texts.any { t -> measurer.measure(t, TextStyle(fontFamily = Anek, fontSize = (size / fs).sp)).size.width > avail }) size -= 0.5f
+        fun width(t: String, size: Float) = measurer.measure(t, TextStyle(fontFamily = Anek, fontSize = (size / fs).sp), softWrap = false).size.width
+        val top = 10.5f
+        val widest = texts.maxOfOrNull { width(it, top) } ?: 0
+        var size = top
+        if (widest > avail) {
+            // Width grows in proportion to size: start from the size that fits the widest label, then confirm.
+            size = (kotlin.math.floor(top * avail / widest * 2f) / 2f).coerceIn(5.5f, top)
+            while (size > 5.5f && texts.any { width(it, size) > avail }) size -= 0.5f
+        }
         (size / fs).sp
     }
     val weeks = (lead + ym.lengthOfMonth() + 6) / 7
@@ -664,8 +756,9 @@ private fun MonthList(
 ) {
     val isCurrent = ym == YearMonth.from(today)
     val upcoming by vm.upcoming.collectAsStateWithLifecycle()
-    val monthOcc by produceState<List<Occurrence>?>(null, ym, events, calc) {
-        value = vm.yearOccurrences(ym.year, events, calc).filterKeys { YearMonth.from(it) == ym }.toSortedMap().values.flatten()
+    fun inMonth(year: Map<LocalDate, List<Occurrence>>) = year.filterKeys { YearMonth.from(it) == ym }.toSortedMap().values.flatten()
+    val monthOcc by produceState(remember(ym, events, calc) { vm.cachedYear(ym.year, events, calc)?.let(::inMonth) }, ym, events, calc) {
+        value = inMonth(vm.yearOccurrences(ym.year, events, calc))
     }
     // On this month the panel answers "who's next" (from today, spilling into next month); on other months it lists that month.
     val occ = if (isCurrent) upcoming?.take(3) else monthOcc
@@ -700,7 +793,7 @@ private fun YearOverview(
     vm: MainViewModel, year: Int, events: List<Event>, calc: MainViewModel.Calc, settings: Settings,
     today: LocalDate, labels: Labels, onMonth: (YearMonth) -> Unit,
 ) {
-    val data by produceState<Map<LocalDate, List<Occurrence>>>(emptyMap(), year, events, calc) {
+    val data by produceState(remember(year, events, calc) { vm.cachedYear(year, events, calc) } ?: emptyMap(), year, events, calc) {
         value = vm.yearOccurrences(year, events, calc)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -791,7 +884,7 @@ private fun DaySheet(
     vm: MainViewModel, date: LocalDate, events: List<Event>, calc: MainViewModel.Calc, settings: Settings,
     labels: Labels, today: LocalDate, nav: Nav, onDismiss: () -> Unit,
 ) {
-    val occ by produceState<List<Occurrence>>(emptyList(), date, events, calc) {
+    val occ by produceState(remember(date, events, calc) { vm.cachedYear(date.year, events, calc)?.get(date) }.orEmpty(), date, events, calc) {
         value = vm.yearOccurrences(date.year, events, calc)[date].orEmpty()
     }
     val info by produceState<List<String>?>(null, date, calc) {
@@ -837,12 +930,12 @@ private fun DaySheet(
 
 /** One celebration: badge, title, detail, and how far away. Past ones are struck through, never hidden. */
 @Composable
-fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Settings, onClick: () -> Unit) {
+fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Settings, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val w = LocalWorld.current
     val days = ChronoUnit.DAYS.between(today, o.date).toInt()
     val past = days < 0
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
             .padding(vertical = 10.dp).alpha(if (past) 0.55f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -889,15 +982,33 @@ fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Se
 private fun DetailLines(lines: List<List<String>>) {
     val style = MaterialTheme.typography.bodyMedium
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val measurer = rememberTextMeasurer()
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val maxPx = constraints.maxWidth
-        Column {
-            for (parts in lines) {
-                val joined = parts.joinToString(" · ")
-                val fits = parts.size < 2 || measurer.measure(joined, style, maxLines = 1, softWrap = false).size.width <= maxPx
-                if (fits) Text(joined, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                else for (p in parts) Text(p, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column {
+        for (parts in lines) {
+            if (parts.size < 2) Text(parts.joinToString(" · "), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else JoinedOrStacked(parts, style, color)
+        }
+    }
+}
+
+/**
+ * "a · b" on one line when it fits the row, else a and b on lines of their own. Decided in a single
+ * layout pass from the joined line's natural width (rows in long lists stay cheap to scroll).
+ */
+@Composable
+private fun JoinedOrStacked(parts: List<String>, style: TextStyle, color: Color) {
+    Layout(content = {
+        Text(parts.joinToString(" · "), style = style, color = color, maxLines = 1, softWrap = false)
+        for (p in parts) Text(p, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        if (measurables[0].maxIntrinsicWidth(Constraints.Infinity) <= constraints.maxWidth) {
+            val p = measurables[0].measure(loose)
+            layout(p.width, p.height) { p.place(0, 0) }
+        } else {
+            val ps = measurables.drop(1).map { it.measure(loose) }
+            layout(ps.maxOf { it.width }, ps.sumOf { it.height }) {
+                var y = 0
+                for (p in ps) { p.place(0, y); y += p.height }
             }
         }
     }
@@ -956,11 +1067,12 @@ private fun UpcomingTab(
             return@Column
         }
         val q = query.trim().lowercase()
-        fun match(o: Occurrence) = q.isEmpty() || o.event.name.lowercase().contains(q) || o.event.notes.lowercase().contains(q) ||
-            (o.type == OccType.PIRANNAAL && labels.star(o.event.star!!).lowercase().contains(q))
-        val shown = list.filter(::match)
-        val past = earlier.filter(::match)
-        val groups = shown.groupBy { YearMonth.from(it.date) }
+        val (shown, past, groups) = remember(list, earlier, q, labels) {
+            fun match(o: Occurrence) = q.isEmpty() || o.event.name.lowercase().contains(q) || o.event.notes.lowercase().contains(q) ||
+                (o.type == OccType.PIRANNAAL && labels.star(o.event.star!!).lowercase().contains(q))
+            val shown = list.filter(::match)
+            Triple(shown, earlier.filter(::match), shown.groupBy { YearMonth.from(it.date) })
+        }
         val showTip = !settings.placeTipDismissed && events.any { it.pirannaalOn } && q.isEmpty()
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 112.dp)) {
             if (showTip) item(key = "tip") { PlaceTip(settings, vm, nav) }
@@ -970,11 +1082,11 @@ private fun UpcomingTab(
             }
             if (past.isNotEmpty()) {
                 item(key = "earlier") { GuideHeader(stringResource(R.string.earlier_this_month), null) }
-                items(past, key = { "p" + it.key }) { o -> OccurrenceLine(o, today, labels, settings) { nav.event(o.event.id) } }
+                items(past, key = { "p" + it.key }) { o -> OccurrenceLine(o, today, labels, settings, Modifier.animateItem()) { nav.event(o.event.id) } }
             }
             for ((ym, items) in groups) {
                 stickyHeader(key = "h$ym") { GuideHeader("${labels.monthName(ym.monthValue)} ${ym.year}", guide[ym]) }
-                items(items, key = { it.key }) { o -> OccurrenceLine(o, today, labels, settings) { nav.event(o.event.id) } }
+                items(items, key = { it.key }) { o -> OccurrenceLine(o, today, labels, settings, Modifier.animateItem()) { nav.event(o.event.id) } }
             }
         }
     }
@@ -1032,7 +1144,7 @@ private fun PeopleTab(vm: MainViewModel, nav: Nav, settings: Settings, labels: L
     val deleted by vm.deleted.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim().lowercase()
-    val list = events.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) }
+    val list = remember(events, q) { events.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) } }
     Column(Modifier.fillMaxSize()) {
         TabHeader(
             stringResource(R.string.tab_people),
@@ -1041,7 +1153,7 @@ private fun PeopleTab(vm: MainViewModel, nav: Nav, settings: Settings, labels: L
         )
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp)) {
             if (events.isEmpty()) item { EmptyHint(nav) }
-            items(list, key = { it.id }) { e -> PersonLine(e, labels) { nav.event(e.id) } }
+            items(list, key = { it.id }) { e -> PersonLine(e, labels, Modifier.animateItem()) { nav.event(e.id) } }
             if (settings.showDeleted && deleted.isNotEmpty() && q.isEmpty()) {
                 item { GuideHeader(stringResource(R.string.recently_deleted), null) }
                 items(deleted, key = { "d${it.id}" }) { e ->
@@ -1058,13 +1170,13 @@ private fun PeopleTab(vm: MainViewModel, nav: Nav, settings: Settings, labels: L
 }
 
 @Composable
-private fun PersonLine(e: Event, labels: Labels, onClick: () -> Unit) {
+private fun PersonLine(e: Event, labels: Labels, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val detail = buildList {
         if (e.hasDate) add(e.fullDate?.let { labels.dateMedium(it) } ?: labels.dayMonth(LocalDate.of(2000, e.month!!, e.day!!)))
         if (e.hasPirannaal) add(labels.starInMonth(e.star!!, e.malMonth!!))
     }.joinToString(" · ")
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         EventBadge(e.color, e.initial, e.hasPirannaal, 42.dp)

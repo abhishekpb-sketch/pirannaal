@@ -17,7 +17,6 @@ import android.provider.Settings as AndroidSettings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +60,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -103,6 +101,7 @@ import app.pirannaal.data.DarkMode
 import app.pirannaal.data.DatePickerStyle
 import app.pirannaal.data.NameStyle
 import app.pirannaal.data.Places
+import app.pirannaal.domain.Lead
 import app.pirannaal.notify.Notifier
 import app.pirannaal.notify.ReminderScheduler
 import app.pirannaal.ui.theme.ThemeColors
@@ -321,8 +320,8 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
     var timeDialog by remember { mutableStateOf(false) }
     var canPost by remember { mutableStateOf(Notifier.canPost(ctx)) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { canPost = Notifier.canPost(ctx) }
-    val time = java.time.LocalTime.of(s.remindAt / 60, s.remindAt % 60)
-    val timeText = time.format(DateTimeFormatter.ofPattern("h:mm a", rememberLabels(s).locale))
+    val labels = rememberLabels(s)
+    val timeText = labels.clock(s.remindAt)
 
     Scaffold(topBar = { BackTopBar(stringResource(R.string.menu_notifications), onBack = { nav.back() }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -338,17 +337,19 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
             }
             item { SettingItem(stringResource(R.string.remind_time), timeText, Icons.Rounded.AccessTime, { timeDialog = true }) }
             item { SectionTitle(stringResource(R.string.remind_when)) }
-            val options = listOf(0 to R.string.on_the_day, 1 to R.string.one_day_before, 2 to R.string.two_days_before, 3 to R.string.three_days_before, 7 to R.string.one_week_before, 14 to R.string.two_weeks_before, 30 to R.string.one_month_before)
-            items(options) { (d, res) ->
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        vm.updateSettings { it.copy(remindDays = if (d in it.remindDays) it.remindDays - d else it.remindDays + d) }
-                    }.padding(horizontal = 12.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(checked = d in s.remindDays, onCheckedChange = { c -> vm.updateSettings { it.copy(remindDays = if (c) it.remindDays + d else it.remindDays - d) } })
-                    Text(stringResource(res), style = MaterialTheme.typography.bodyLarge)
+            fun toggle(l: Int) = vm.updateSettings { it.copy(remindLeads = if (l in it.remindLeads) it.remindLeads - l else it.remindLeads + l) }
+            items(Lead.DAYS, key = { it }) { l -> CheckboxRow(labels.lead(l), null, l in s.remindLeads) { toggle(l) } }
+            item {
+                Column {
+                    SectionTitle(stringResource(R.string.midnight_wish))
+                    Text(
+                        stringResource(R.string.midnight_wish_sub), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                    )
                 }
+            }
+            items(Lead.EVES, key = { it }) { l ->
+                CheckboxRow(labels.lead(l), stringResource(R.string.night_before_at, labels.clock(24 * 60 + l)), l in s.remindLeads) { toggle(l) }
             }
             item { SectionTitle(stringResource(R.string.remind_what)) }
             item { SwitchItem(stringResource(R.string.remind_dates), null, s.remindDates) { v -> vm.updateSettings { it.copy(remindDates = v) } } }

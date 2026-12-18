@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +27,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Schedule
@@ -84,6 +88,7 @@ import app.pirannaal.astro.StarSpan
 import app.pirannaal.data.DatePickerStyle
 import app.pirannaal.data.Event
 import app.pirannaal.data.EventKind
+import app.pirannaal.domain.Lead
 import app.pirannaal.ui.theme.PersonColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,7 +96,18 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 
-private data class Suggest(val month: Int?, val stars: List<StarSpan>, val atTime: Int?, val beforeSunrise: Boolean)
+/**
+ * What the date (and time) of birth says about the pirannaal. A list with one entry is certain.
+ * Two months only on the day a month begins: before sunrise it was still the last day of the old one.
+ */
+private class BirthHints(
+    val dob: LocalDate,
+    val months: List<Int>,
+    val sunrise: Long,
+    val stars: List<StarSpan>,
+    /** Birth time known, before sunrise, on the day a month begins: the earlier month was used. */
+    val beforeSunriseChangedMonth: Boolean,
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -119,6 +135,11 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
     // Pirannaal is opt-in: only some families (Hindu, Kerala) keep it.
     var pirOn by rememberSaveable { mutableStateOf(false) }
     var phone by rememberSaveable { mutableStateOf("") }
+    // This person's own reminder times; null follows the default in Settings → Notifications.
+    var reminders by rememberSaveable { mutableStateOf<String?>(null) }
+    // Month and star filled in from the date of birth (not chosen by hand), so they may follow it.
+    var autoMonth by rememberSaveable { mutableStateOf(false) }
+    var autoStar by rememberSaveable { mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val pickContact = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         val uri = r.data?.data ?: return@rememberLauncherForActivityResult
@@ -137,7 +158,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                 day = e.day; month = e.month; year = e.year; trackDate = e.trackDate
                 star = e.star; malMonth = e.malMonth; trackPir = e.trackPirannaal || !e.hasPirannaal
                 color = e.color; notes = e.notes; notify = e.notify
-                pirOn = e.hasPirannaal; phone = e.phone.orEmpty()
+                pirOn = e.hasPirannaal; phone = e.phone.orEmpty(); reminders = e.reminders
             }
             loaded = true
         } else if (id != 0L) {
@@ -147,20 +168,31 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
 
     val dob: LocalDate? = if (day != null && month != null && year != null) runCatching { LocalDate.of(year!!, month!!, day!!) }.getOrNull() else null
 
-    // Suggestions from the date (and time) of birth.
-    val suggest by produceState<Suggest?>(null, dob, birthTime, calc) {
+    // What the date (and time) of birth says about the month and star.
+    val hints by produceState<BirthHints?>(null, dob, birthTime, calc) {
         value = if (dob == null) null else withContext(Dispatchers.Default) {
             try {
                 val e = calc.engine
                 val mode = settings.rules.sunrise
-                val t = birthTime?.let { LocalTime.parse(it) }
-                val instant = t?.let { dob.atTime(it).atZone(settings.place.zone).toEpochSecond() }
-                val beforeSunrise = instant != null && instant < e.sunrise(dob, mode)
-                // The Malayalam day starts at sunrise: a birth before sunrise belongs to the previous day.
-                val mDay = if (beforeSunrise) dob.minusDays(1) else dob
-                Suggest(e.monthSpanContaining(mDay, mode).month, e.starsOnDay(dob), instant?.let { e.starAt(it).star }, beforeSunrise)
-            } catch (_: OutOfRangeException) { null }
+                val rise = e.sunrise(dob, mode)
+                val instant = birthTime?.let { dob.atTime(LocalTime.parse(it)).atZone(settings.place.zone).toEpochSecond() }
+                val months = e.birthMonths(dob, mode, instant)
+                val stars = if (instant != null) listOf(e.starAt(instant)) else e.starsOnDay(dob)
+                val monthDay = e.birthMonths(dob, mode).size > 1
+                BirthHints(dob, months, rise, stars, monthDay && instant != null && instant < rise)
+            } catch (_: OutOfRangeException) { BirthHints(dob, emptyList(), 0, emptyList(), false) }
         }
+    }
+    val hint = hints?.takeIf { it.dob == dob }
+
+    // When the date of birth settles the month or the star, fill it in; never over a choice made by hand.
+    // If the date changes so it no longer settles it, take back what was filled in.
+    LaunchedEffect(hint, pirOn, loaded) {
+        if (!pirOn || !loaded || (dob != null && hint == null)) return@LaunchedEffect
+        val m = hint?.months?.singleOrNull()
+        if (malMonth == null || autoMonth) { malMonth = m; autoMonth = m != null }
+        val st = hint?.stars?.singleOrNull()?.star
+        if (star == null || autoStar) { star = st; autoStar = st != null }
     }
 
     fun save() {
@@ -183,11 +215,13 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                 day = day, month = month, year = if (hasDate) year else null, trackDate = hasDate && trackDate,
                 star = st, malMonth = mm, trackPirannaal = hasPir && trackPir,
                 color = color, notes = notes.trim(), notify = notify, phone = phone.trim().ifBlank { null },
+                reminders = reminders,
             )
         ) { nav.back() }
     }
 
-    Scaffold(topBar = {
+    // Opened from the add button, the form grows out of it (Motion.kt).
+    Scaffold(modifier = Modifier.addFormContainer(id == 0L && prefill == null), topBar = {
         BackTopBar(stringResource(if (id == 0L) R.string.new_event else R.string.edit_event), onBack = { nav.back() }) {
             TextButton(onClick = { save() }) { Text(stringResource(R.string.save)) }
         }
@@ -210,10 +244,12 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                     }
                 }
             }
-            if (kind == EventKind.OTHER) OutlinedTextField(
-                value = label, onValueChange = { label = it }, label = { Text(stringResource(R.string.label_hint)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
+            Reveal(kind == EventKind.OTHER) {
+                OutlinedTextField(
+                    value = label, onValueChange = { label = it }, label = { Text(stringResource(R.string.label_hint)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+            }
             OutlinedTextField(
                 value = phone, onValueChange = { phone = it }, label = { Text(stringResource(R.string.phone_label)) },
                 supportingText = { Text(stringResource(R.string.phone_help)) },
@@ -243,7 +279,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                     }
                     if (day != null) IconButton(onClick = { day = null; month = null; year = null }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
                 }
-                if (day != null) {
+                Reveal(day != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         Text(stringResource(R.string.remind_on_date), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Switch(checked = trackDate, onCheckedChange = { trackDate = it })
@@ -262,61 +298,80 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                     }
                     Switch(checked = pirOn, onCheckedChange = { pirOn = it })
                 }
-                if (pirOn) {
-                Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.pirannaal_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(10.dp))
-                NameDropdown(stringResource(R.string.malayalam_month), Malayalam.months, malMonth) { malMonth = it }
-                Spacer(Modifier.height(10.dp))
-                NameDropdown(stringResource(R.string.birth_star), Malayalam.stars, star) { star = it }
-
-                val sg = suggest
-                if (sg != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.from_dob), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(4.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        sg.month?.let { m ->
-                            FilterChip(selected = malMonth == m, onClick = { malMonth = m }, label = { Text(labels.month(m)) })
+                Reveal(pirOn) {
+                    Column {
+                        Spacer(Modifier.height(10.dp))
+                        Text(stringResource(R.string.pirannaal_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(10.dp))
+                        val fromDob = stringResource(R.string.from_dob)
+                        val zone = settings.place.zone
+                        NameDropdown(
+                            stringResource(R.string.malayalam_month), Malayalam.months, malMonth,
+                            note = if (autoMonth && malMonth != null) fromDob else null,
+                        ) { malMonth = it; autoMonth = false }
+                        val h = hint
+                        // Born on the day a month begins, with no time: either month is possible.
+                        if (h != null && h.months.size > 1) {
+                            ChoiceChips(h.months.mapIndexed { i, m ->
+                                val at = labels.time(h.sunrise)
+                                Triple(m, labels.month(m), stringResource(if (i == 0) R.string.until_time else R.string.from_time, at))
+                            }, malMonth) { malMonth = it; autoMonth = false }
                         }
-                        for (sp in sg.stars) {
-                            val range = when {
-                                sp.start < (dob!!.atStartOfDay(settings.place.zone).toEpochSecond()) && sp.end > dob.plusDays(1).atStartOfDay(settings.place.zone).toEpochSecond() -> stringResource(R.string.all_day)
-                                sp.start < dob.atStartOfDay(settings.place.zone).toEpochSecond() -> stringResource(R.string.until_time, labels.time(sp.end))
-                                else -> stringResource(R.string.from_time, labels.time(sp.start))
+                        Spacer(Modifier.height(10.dp))
+                        NameDropdown(
+                            stringResource(R.string.birth_star), Malayalam.stars, star,
+                            note = if (autoStar && star != null) fromDob else null,
+                        ) { star = it; autoStar = false }
+                        // Two (rarely three) stars ran that day: the birth time decides.
+                        if (h != null && h.stars.size > 1) {
+                            val dayStart = h.dob.atStartOfDay(zone).toEpochSecond()
+                            val dayEnd = h.dob.plusDays(1).atStartOfDay(zone).toEpochSecond()
+                            ChoiceChips(h.stars.map { sp ->
+                                val range = when {
+                                    sp.start < dayStart -> stringResource(R.string.until_time, labels.time(sp.end))
+                                    sp.end > dayEnd -> stringResource(R.string.from_time, labels.time(sp.start))
+                                    else -> "${labels.time(sp.start)}–${labels.time(sp.end)}"
+                                }
+                                Triple(sp.star, labels.star(sp.star), range)
+                            }, star) { star = it; autoStar = false }
+                        }
+
+                        if (h != null && (h.months.size > 1 || h.stars.size > 1 || birthTime != null)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                                AssistChip(
+                                    onClick = { timeDialog = true },
+                                    label = { Text(birthTime?.let { stringResource(R.string.born_at, labels.time(h.dob.atTime(LocalTime.parse(it)).atZone(zone).toEpochSecond())) } ?: stringResource(R.string.add_birth_time)) },
+                                    leadingIcon = { Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)) },
+                                )
+                                if (birthTime != null) IconButton(onClick = { birthTime = null }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
                             }
-                            FilterChip(
-                                selected = star == sp.star, onClick = { star = sp.star },
-                                label = { Text("${labels.star(sp.star)} · $range") },
+                            if (h.beforeSunriseChangedMonth) {
+                                Text(stringResource(R.string.before_sunrise_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        if (h != null && (h.months.isNotEmpty() || h.stars.isNotEmpty())) {
+                            Text(
+                                stringResource(R.string.suggest_note, settings.place.name), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
                             )
                         }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AssistChip(
-                            onClick = { timeDialog = true },
-                            label = { Text(birthTime?.let { stringResource(R.string.born_at, labels.time(dob!!.atTime(LocalTime.parse(it)).atZone(settings.place.zone).toEpochSecond())) } ?: stringResource(R.string.add_birth_time)) },
-                            leadingIcon = { Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)) },
-                        )
-                        if (birthTime != null) IconButton(onClick = { birthTime = null }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
-                    }
-                    if (sg.atTime != null) {
-                        Text(
-                            stringResource(R.string.star_at_birth, labels.star(sg.atTime)) +
-                                if (sg.beforeSunrise) "\n" + stringResource(R.string.before_sunrise_note) else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        if (star != sg.atTime) TextButton(onClick = { star = sg.atTime; sg.month?.let { malMonth = it } }) { Text(stringResource(R.string.use_this)) }
-                    }
-                    Text(stringResource(R.string.suggest_note, settings.place.name), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (star != null && malMonth != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-                        Text(stringResource(R.string.remind_on_pirannaal), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = trackPir, onCheckedChange = { trackPir = it })
+                        Reveal(star != null && malMonth != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                                Text(stringResource(R.string.remind_on_pirannaal), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Switch(checked = trackPir, onCheckedChange = { trackPir = it })
+                            }
+                        }
                     }
                 }
-                }
+            }
+
+            // ---------------- Reminders
+            // Nothing ticked means no reminders for this person; the same set as the default keeps following it.
+            RemindersCard(
+                chosen = if (notify) Lead.decode(reminders) ?: settings.remindLeads else emptySet(), labels = labels,
+            ) { set ->
+                notify = set.isNotEmpty()
+                reminders = if (set.isEmpty() || set == settings.remindLeads) null else Lead.encode(set)
             }
 
             InfoCard {
@@ -330,10 +385,6 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                 modifier = Modifier.fillMaxWidth(), minLines = 2,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.notify_person), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = notify, onCheckedChange = { notify = it })
-            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             Spacer(Modifier.height(32.dp))
         }
@@ -351,20 +402,83 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
             onDismissRequest = { timeDialog = false },
             title = { Text(stringResource(R.string.birth_time)) },
             text = { TimePicker(st) },
-            confirmButton = { TextButton(onClick = { birthTime = LocalTime.of(st.hour, st.minute).toString(); timeDialog = false }) { Text(stringResource(R.string.ok)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    // The time is given to settle the star (and month), so it may replace a choice.
+                    birthTime = LocalTime.of(st.hour, st.minute).toString(); autoMonth = true; autoStar = true; timeDialog = false
+                }) { Text(stringResource(R.string.ok)) }
+            },
             dismissButton = { TextButton(onClick = { timeDialog = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
 
+/**
+ * When this person's dates are announced. Closed, it is one line saying what will happen; open, one
+ * checkbox per choice. Ticking nothing turns reminders off for this person.
+ */
+@Composable
+private fun RemindersCard(chosen: Set<Int>, labels: Labels, onChange: (Set<Int>) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    fun toggle(l: Int) = onChange(if (l in chosen) chosen - l else chosen + l)
+    InfoCard {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+                .clickable(onClickLabel = stringResource(R.string.reminders_title)) { open = !open },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (chosen.isEmpty()) Icons.Rounded.NotificationsOff else Icons.Rounded.NotificationsActive, null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.reminders_title), style = MaterialTheme.typography.titleSmall)
+                Text(labels.leads(chosen), style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+            ExpandChevron(open, tint = muted)
+        }
+        Reveal(open) {
+            Column(Modifier.padding(top = 6.dp)) {
+                val row = Modifier.clip(RoundedCornerShape(10.dp))
+                for (l in Lead.DAYS) CheckboxRow(labels.lead(l), null, l in chosen, row, start = 0.dp) { toggle(l) }
+                Text(
+                    stringResource(R.string.midnight_wish), style = MaterialTheme.typography.labelMedium, color = muted,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+                )
+                for (l in Lead.EVES) {
+                    CheckboxRow(labels.lead(l), stringResource(R.string.night_before_at, labels.clock(24 * 60 + l)), l in chosen, row, start = 0.dp) { toggle(l) }
+                }
+            }
+        }
+    }
+}
+
+/** One choice the date of birth can't settle on its own, with the part of the day it applies to. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceChips(options: List<Triple<Int, String, String>>, selected: Int?, onPick: (Int) -> Unit) {
+    FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, name, range) in options) {
+            val on = selected == value
+            FilterChip(
+                selected = on, onClick = { onPick(value) }, label = { Text("$name · $range") },
+                leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null,
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NameDropdown(title: String, names: List<Malayalam.Name>, selected: Int?, onSelect: (Int) -> Unit) {
+private fun NameDropdown(title: String, names: List<Malayalam.Name>, selected: Int?, note: String? = null, onSelect: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
         OutlinedTextField(
             value = selected?.let { "${names[it].en} · ${names[it].ml}" } ?: "",
             onValueChange = {}, readOnly = true, label = { Text(title) },
+            supportingText = note?.let { { Text(it) } },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )

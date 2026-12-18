@@ -270,6 +270,10 @@ Stock Material 3 rows (min 56dp, 20dp inset, shell-tinted 22dp icons), switches 
 ### Motion
 Screen navigation is a shared-axis X: content slides one tenth of the width over 280ms on an emphasized-decelerate curve (0.05, 0.7, 0.1, 1) with a short cross-fade. Month grid height animates over 240ms when week count changes. No predictive-back scale.
 
+**The authored moment: the add button opens into the form.** A Material container transform (`ui/Motion.kt`), 420ms open and 320ms close on emphasized (0.2, 0, 0, 1). The button grows to fill the screen and stays opaque: its red ochre gives way to the ground, while its plus and soot contour fade in the first 90ms and its 18dp corners square off as it reaches full width. The form is laid out once at full size and scaled with the container (never re-laid out per frame), fading in from 90ms. Back or Save shrinks the form into the button, which regains its pigment last. Home holds still underneath, so nothing flashes through.
+
+**Supporting motion explains a change, quickly.** The header month title slides a fifth of its width in the direction of travel (next month from the right), with the Malayalam span cross-fading under it. Month ⇄ year view is a fade-through with a 4% zoom: the year settles from slightly larger, the month grows into place. Chevrons turn 180° instead of swapping icons. Form and detail sections unfold from their top edge in 240ms. List rows slide and fade into place when a search filters them. The Today button fades and scales in when you leave the current month. Every animation follows the system "Remove animations" setting.
+
 ## Do's and Don'ts
 
 ### Do:
