@@ -3,7 +3,10 @@ package app.pirannaal.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.State
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -18,12 +21,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -54,8 +58,11 @@ object Motion {
     val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
+    /** Standard (fast out, slow in): even enough that a shrinking card is easy to follow. */
+    val Standard = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+
     const val ADD_OPEN = 420
-    const val ADD_CLOSE = 320
+    const val ADD_CLOSE = 340
     const val QUICK = 180
 }
 
@@ -65,11 +72,11 @@ val LocalSharedScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 val LocalNavScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 
 private const val ADD_KEY = "add-person"
-private val AddCorner = 18.dp
-private val AddSize = 56.dp
+private val AddCorner = 20.dp
+private val AddSize = 40.dp
 
 /**
- * Corner radius that follows the container's width: the add button's 18dp at its own size, square at
+ * Corner radius that follows the container's width: the add button's circle at its own size, square at
  * full screen width. Used both as the button's shape and as the overlay clip, so the two always agree.
  */
 internal class MorphCorners(private val startPx: Float, private val fullPx: Float, private val radiusPx: Float) :
@@ -108,20 +115,34 @@ private fun rememberMorphCorners(): MorphCorners {
     }
 }
 
+/**
+ * Opening leaps out of the button and settles (emphasized). Closing is more even, so the card can be
+ * followed all the way into the button instead of collapsing in the first few frames.
+ */
 private val AddBounds = BoundsTransform { initial, target ->
-    if (target.width < initial.width) tween(Motion.ADD_CLOSE, easing = Motion.Emphasized)
+    if (target.width < initial.width) tween(Motion.ADD_CLOSE, easing = Motion.Standard)
     else tween(Motion.ADD_OPEN, easing = Motion.Emphasized)
 }
 
 /** What the add button needs to take part in the transform: its modifier, shape, and whether the form is opening from it. */
-class AddContainer internal constructor(val modifier: Modifier, val shape: Shape, val morphing: Boolean, private val corners: MorphCorners?) {
+class AddContainer internal constructor(
+    val modifier: Modifier,
+    val shape: Shape,
+    val morphing: Boolean,
+    private val corners: MorphCorners?,
+    private val veil: State<Float>?,
+) {
     /** 0 at rest, 1 when the button has grown to full width (for fading its contour as it grows). */
     fun progress(width: Float) = corners?.progress(width) ?: 0f
+
+    /** How opaque the button's colour is over the form: 1 at rest, 0 once the form shows through. */
+    fun veil() = veil?.value ?: 1f
 }
 
 /**
- * The add button's side of the container transform. The button stays opaque while it grows (its
- * colour turns to the ground under the incoming form), so nothing behind ever shows through.
+ * The add button's side of the container transform. It is drawn over the form, and its colour stands
+ * in for the form's fade: the form never fades itself, because a fading full-screen layer is drawn
+ * offscreen on every frame. Its colour lifts off the form as it opens, and covers it fast on close.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -129,7 +150,14 @@ fun rememberAddButtonContainer(): AddContainer {
     val shared = LocalSharedScope.current
     val nav = LocalNavScope.current
     val corners = rememberMorphCorners()
-    if (shared == null || nav == null) return AddContainer(Modifier, corners, false, null)
+    if (shared == null || nav == null) return AddContainer(Modifier, corners, false, null, null)
+    val veil = nav.transition.animateFloat(
+        transitionSpec = {
+            if (EnterExitState.Visible isTransitioningTo EnterExitState.PostExit) tween(220, delayMillis = 90, easing = LinearOutSlowInEasing)
+            else tween(90, easing = FastOutLinearInEasing)
+        },
+        label = "veil",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
     with(shared) {
         val state = rememberSharedContentState(ADD_KEY)
         val m = Modifier.sharedBounds(
@@ -137,16 +165,16 @@ fun rememberAddButtonContainer(): AddContainer {
             enter = EnterTransition.None, exit = ExitTransition.None,
             boundsTransform = AddBounds,
             resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-            zIndexInOverlay = 0f,
+            zIndexInOverlay = 1f,
             clipInOverlayDuringTransition = corners,
         )
-        return AddContainer(m, corners, state.isMatchFound, corners)
+        return AddContainer(m, corners, state.isMatchFound, corners, veil)
     }
 }
 
 /**
  * The new-person form's side: laid out once at full size and scaled with the container (no
- * re-layout per frame), fading in once the container is well on its way and out quickly on close.
+ * re-layout per frame). It is drawn under the button, whose colour veils it (rememberAddButtonContainer).
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -158,13 +186,15 @@ fun Modifier.addFormContainer(enabled: Boolean): Modifier {
     return with(shared) {
         this@addFormContainer.sharedBounds(
             rememberSharedContentState(ADD_KEY), nav,
-            enter = fadeIn(tween(220, delayMillis = 90, easing = LinearOutSlowInEasing)),
-            exit = fadeOut(tween(110, easing = FastOutLinearInEasing)),
+            enter = EnterTransition.None, exit = ExitTransition.None,
             boundsTransform = AddBounds,
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop, Alignment.TopCenter),
-            zIndexInOverlay = 1f,
+            zIndexInOverlay = 0f,
             clipInOverlayDuringTransition = corners,
-        )
+        ).graphicsLayer {
+            // The form holds still inside the moving container: drawn once into a layer, then only scaled.
+            compositingStrategy = if (isTransitionActive) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
     }
 }
 
@@ -185,5 +215,5 @@ fun Reveal(visible: Boolean, modifier: Modifier = Modifier, content: @Composable
 @Composable
 fun ExpandChevron(expanded: Boolean, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current, size: Dp = 24.dp) {
     val turn by animateFloatAsState(if (expanded) 180f else 0f, tween(220, easing = Motion.Emphasized), label = "chevron")
-    Icon(Icons.Rounded.ExpandMore, null, modifier.size(size).graphicsLayer { rotationZ = turn }, tint = tint)
+    Icon(Icons.Outlined.ExpandMore, null, modifier.size(size).graphicsLayer { rotationZ = turn }, tint = tint)
 }

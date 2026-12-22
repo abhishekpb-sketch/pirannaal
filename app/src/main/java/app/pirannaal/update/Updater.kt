@@ -3,7 +3,6 @@ package app.pirannaal.update
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import app.pirannaal.BuildConfig
@@ -97,8 +96,7 @@ object Updater {
     }
 
     /** Android requires the user to allow this app to install apps once. */
-    fun canInstall(ctx: Context): Boolean =
-        Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()
+    fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
 
     fun openInstallPermission(ctx: Context) {
         ctx.startActivity(

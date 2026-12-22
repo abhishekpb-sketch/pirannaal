@@ -1,6 +1,7 @@
 package app.pirannaal.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -9,12 +10,14 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,91 +26,118 @@ import app.pirannaal.data.DarkMode
 import app.pirannaal.data.Settings
 
 /**
- * The Kerala mural pigments (panchavarna). Each one has a job:
- * green owns the shell, red ochre marks today / Sundays / the main action,
- * turmeric marks stars and Malayalam-month lines, soot is ink and the contour
- * that holds every coloured mark, lime white is the ground.
+ * Keynote: a dark stage where one thing is lit at a time. Graphite tiles carry everything else; one
+ * colourway (the user's choice in Settings → App colour) fills the single solid tile on a screen and
+ * marks pirannaal days. No outlines and no drop shadows: rank comes from which surface a thing sits on.
  */
-object Pigment {
-    val Verdigris = Color(0xFF1E4D33)
-    val RedOchre = Color(0xFFB4381F)
-    val Turmeric = Color(0xFFDFA32A)
-    val Soot = Color(0xFF161311)
-    val Lime = Color(0xFFF2F0EA)
-    val Neelam = Color(0xFF23395B)
+object Keynote {
+    val Black = Color(0xFF000000)
+    val White = Color(0xFFFFFFFF)
+    val Blue = Color(0xFF2141B0)
 }
 
-/** Shell colours offered in Settings → App colour (the pigment that owns header and bottom bar). */
+/** Colourways offered in Settings → App colour: they fill the one lit tile and mark star days. */
 val ThemeColors = listOf(
-    0xFF1E4D33, // verdigris (default)
-    0xFF23395B, // neelam indigo
-    0xFF8E2A17, // deep red ochre
-    0xFF2B2724, // soot
+    0xFF2141B0, // blue (default)
+    0xFF1B6B4A, // green
+    0xFF8A2F7A, // plum
+    0xFFB3361E, // red
 ).map { it.toInt() }
 
-/** Colours offered for people: mural-compatible mineral and plant pigments. */
+/**
+ * Kept for the event colour field stored with every person (backups, imports). The UI no longer shows a
+ * colour per person; a day is marked with the person's initial instead.
+ */
 val PersonColors = listOf(
     0xFFB4381F, 0xFFD9822B, 0xFFC99A1E, 0xFF5E8C31, 0xFF1F7A5C, 0xFF2D7F8C,
     0xFF2F5FA7, 0xFF5146A0, 0xFF8A3E8F, 0xFFC2456B, 0xFF8C5A2B, 0xFF5D6B73,
 ).map { it.toInt() }
 
-/** World colours that are not Material roles. */
+/** Colours of the stage that are not Material roles. */
 @Immutable
 data class WorldColors(
-    val shell: Color,
-    val onShell: Color,
-    val onShellMuted: Color,
-    val shellAccent: Color,
-    val contour: Color,
-    /** The contour for marks drawn straight on the ground (rings): soot in light, a lime hairline in dark. */
-    val groundContour: Color,
-    val ochre: Color,
-    /** Red ochre for text on the ground (lightened in dark for contrast); fills always use [ochre]. */
-    val ochreInk: Color,
-    val turmeric: Color,
+    /** The stage: true black in dark (OLED), white in light. */
+    val ground: Color,
+    /** Graphite tiles and rows that sit on the stage. */
+    val tile: Color,
+    /** One step up from a tile: initials, pressed rows, controls on a tile. */
+    val tileHigh: Color,
+    val ink: Color,
+    /** Secondary text; clears 4.5:1 on both the ground and a tile. */
     val muted: Color,
-    val panel: Color,
+    /** Days that have passed, the year beside the month name. */
+    val faint: Color,
+    /** The one lit tile per screen. */
+    val plate: Color,
+    val onPlate: Color,
+    val onPlateMuted: Color,
+    /** Star days and the Malayalam-month marks, as text and small marks on the ground. */
+    val accent: Color,
+    val bar: Color,
+    val dark: Boolean,
 )
 
 val LocalWorld = staticCompositionLocalOf {
-    WorldColors(Pigment.Verdigris, Pigment.Lime, Color(0xFFBFD3C5), Pigment.Turmeric, Pigment.Soot, Pigment.Soot, Pigment.RedOchre, Pigment.RedOchre, Pigment.Turmeric, Color(0xFF6E685F), Color.White)
+    WorldColors(
+        Keynote.Black, Color(0xFF1C1C1E), Color(0xFF2C2C2E), Color(0xFFF5F5F7), Color(0xFF8E8E93), Color(0xFF4A4A50),
+        Keynote.Blue, Keynote.White, Color(0xC7FFFFFF), Color(0xFF93A8FF), Color(0xFF0E0E10), true,
+    )
 }
 
+/** Anek Malayalam (variable width and weight): Malayalam script, and condensed for the per-day date-and-star line. */
+private fun anek(weight: FontWeight, width: Float = 100f) = Font(
+    R.font.anek, weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight), FontVariation.width(width)),
+)
+
 val Anek = FontFamily(
-    Font(R.font.anek_regular, FontWeight.Normal),
-    Font(R.font.anek_medium, FontWeight.Medium),
-    Font(R.font.anek_semibold, FontWeight.SemiBold),
-    Font(R.font.anek_bold, FontWeight.Bold),
-    Font(R.font.anek_extrabold, FontWeight.ExtraBold),
+    anek(FontWeight.Normal), anek(FontWeight.Medium), anek(FontWeight.SemiBold), anek(FontWeight.Bold), anek(FontWeight.ExtraBold),
 )
 
-private fun t(size: Int, line: Int, weight: FontWeight, tracking: Double = 0.0) = TextStyle(
-    fontFamily = Anek, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight,
-    letterSpacing = tracking.sp, fontFeatureSettings = "tnum",
+/** Anek at three-quarter width: the Malayalam date and star under each day, which must fit a seventh of the screen. */
+val AnekCondensed = FontFamily(anek(FontWeight.Normal, 78f), anek(FontWeight.Medium, 78f), anek(FontWeight.SemiBold, 78f), anek(FontWeight.Bold, 78f))
+
+private fun inter(weight: FontWeight, opsz: Float) = Font(
+    R.font.inter, weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight), FontVariation.Setting("opsz", opsz)),
 )
 
-/** One family at a few sizes; rank comes from weight and case before size. */
-val AppTypography = Typography(
-    displaySmall = t(36, 40, FontWeight.Bold, -0.8),
-    headlineLarge = t(32, 38, FontWeight.Bold, -0.6),
-    headlineMedium = t(28, 34, FontWeight.Bold, -0.4),
-    headlineSmall = t(24, 30, FontWeight.SemiBold, -0.2),
-    titleLarge = t(21, 27, FontWeight.SemiBold),
-    titleMedium = t(16, 22, FontWeight.SemiBold),
-    titleSmall = t(14, 20, FontWeight.SemiBold),
-    bodyLarge = t(16, 23, FontWeight.Normal),
-    bodyMedium = t(14, 20, FontWeight.Normal),
-    bodySmall = t(12, 17, FontWeight.Normal),
-    labelLarge = t(14, 20, FontWeight.SemiBold),
-    labelMedium = t(12, 16, FontWeight.SemiBold, 0.3),
-    labelSmall = t(11, 15, FontWeight.SemiBold, 0.4),
-)
+/** Inter for text sizes (optical size 14). */
+val Inter = FontFamily(inter(FontWeight.Normal, 14f), inter(FontWeight.Medium, 14f), inter(FontWeight.SemiBold, 14f), inter(FontWeight.Bold, 14f))
+
+/** Inter at its display optical size (32): tighter spacing and finer details for the big numbers and titles. */
+val InterDisplay = FontFamily(inter(FontWeight.SemiBold, 32f), inter(FontWeight.Bold, 32f))
+
+private fun typography(text: FontFamily, display: FontFamily): Typography {
+    fun t(f: FontFamily, size: Double, line: Int, weight: FontWeight, tracking: Double = 0.0) = TextStyle(
+        fontFamily = f, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight,
+        letterSpacing = tracking.sp, fontFeatureSettings = "tnum",
+    )
+    return Typography(
+        // The lit tile's number and the month title: rank by size here, everything else by weight.
+        displayLarge = t(display, 64.0, 66, FontWeight.Bold, -2.4),
+        displayMedium = t(display, 48.0, 52, FontWeight.Bold, -1.6),
+        displaySmall = t(display, 34.0, 40, FontWeight.Bold, -1.0),
+        headlineLarge = t(display, 30.0, 36, FontWeight.Bold, -0.8),
+        headlineMedium = t(display, 26.0, 32, FontWeight.Bold, -0.6),
+        headlineSmall = t(text, 22.0, 28, FontWeight.SemiBold, -0.3),
+        titleLarge = t(text, 19.0, 25, FontWeight.SemiBold, -0.2),
+        titleMedium = t(text, 16.0, 22, FontWeight.SemiBold, -0.1),
+        titleSmall = t(text, 14.0, 20, FontWeight.SemiBold),
+        bodyLarge = t(text, 16.0, 24, FontWeight.Normal),
+        bodyMedium = t(text, 14.0, 20, FontWeight.Normal),
+        bodySmall = t(text, 12.5, 17, FontWeight.Normal),
+        labelLarge = t(text, 14.0, 20, FontWeight.SemiBold),
+        labelMedium = t(text, 12.0, 16, FontWeight.Medium),
+        labelSmall = t(text, 11.0, 14, FontWeight.Medium, 0.2),
+    )
+}
 
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 
@@ -118,86 +148,94 @@ fun PirannaalTheme(settings: Settings, content: @Composable () -> Unit) {
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true
     }
-    val shellChoice = Color(settings.themeColor).takeIf { settings.themeColor in ThemeColors } ?: Pigment.Verdigris
-    // Dark is the mural by lamplight: warm earth ground, the pigments themselves unchanged.
-    val shell = shellChoice
+    val plate = Color(settings.themeColor).takeIf { settings.themeColor in ThemeColors } ?: Keynote.Blue
+    // On black the colourway is lifted for text and small marks; on white it is used as it is.
+    val accent = if (dark) lerpColor(plate, Color.White, 0.5f) else plate
+    val malayalamUi = LocalConfiguration.current.locales[0].language == "ml"
+    val type = remember(malayalamUi) {
+        // A Malayalam interface is set in Anek throughout; English in Inter, with Anek wherever Malayalam script appears.
+        if (malayalamUi) typography(Anek, Anek) else typography(Inter, InterDisplay)
+    }
 
-    val scheme = if (!dark) lightColorScheme(
-        primary = shellChoice,
-        onPrimary = Pigment.Lime,
-        primaryContainer = lerpColor(Pigment.Lime, shellChoice, 0.16f),
-        onPrimaryContainer = lerpColor(shellChoice, Color.Black, 0.45f),
-        secondary = Pigment.RedOchre,
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFFF6DDD3),
-        onSecondaryContainer = Color(0xFF5A1A0C),
-        tertiary = Color(0xFF8A6100),
-        onTertiary = Color.White,
-        tertiaryContainer = Color(0xFFF8E6B8),
-        onTertiaryContainer = Color(0xFF3F2C00),
-        background = Pigment.Lime,
-        onBackground = Pigment.Soot,
-        surface = Pigment.Lime,
-        onSurface = Pigment.Soot,
-        surfaceVariant = Color(0xFFE6E2D8),
-        onSurfaceVariant = Color(0xFF5B564E),
-        surfaceContainerLowest = Color.White,
-        surfaceContainerLow = Color(0xFFF8F7F2),
-        surfaceContainer = Color(0xFFECE9E1),
-        surfaceContainerHigh = Color(0xFFE6E2D9),
-        surfaceContainerHighest = Color(0xFFDFDBD1),
-        outline = Color(0xFF8A847A),
-        outlineVariant = Color(0xFFD9D4C9),
-        error = Pigment.RedOchre,
-        onError = Color.White,
-        errorContainer = Color(0xFFF6DDD3),
-        onErrorContainer = Color(0xFF5A1A0C),
-    ) else darkColorScheme(
-        primary = lerpColor(shellChoice, Color(0xFFF2F0EA), 0.62f),
-        onPrimary = lerpColor(shellChoice, Color.Black, 0.5f),
-        primaryContainer = lerpColor(Color(0xFF1A1511), shellChoice, 0.55f),
-        onPrimaryContainer = Color(0xFFE3EEE6),
-        secondary = Color(0xFFE5785D),
-        onSecondary = Color(0xFF3A0D03),
-        secondaryContainer = Color(0xFF5C2416),
-        onSecondaryContainer = Color(0xFFFFDBD0),
-        tertiary = Pigment.Turmeric,
-        onTertiary = Color(0xFF2E2000),
-        tertiaryContainer = Color(0xFF4A3812),
-        onTertiaryContainer = Color(0xFFFFE3A0),
-        background = Color(0xFF1A1511),
-        onBackground = Color(0xFFEFE9DC),
-        surface = Color(0xFF1A1511),
-        onSurface = Color(0xFFEFE9DC),
-        surfaceVariant = Color(0xFF2E2620),
-        onSurfaceVariant = Color(0xFFBDB3A4),
-        surfaceContainerLowest = Color(0xFF130F0C),
-        surfaceContainerLow = Color(0xFF201A15),
-        surfaceContainer = Color(0xFF251E19),
-        surfaceContainerHigh = Color(0xFF2E2620),
-        surfaceContainerHighest = Color(0xFF38302A),
-        outline = Color(0xFF978C7E),
-        outlineVariant = Color(0xFF3D342C),
-        error = Color(0xFFE5785D),
-        onError = Color(0xFF3A0D03),
-        errorContainer = Color(0xFF5C2416),
-        onErrorContainer = Color(0xFFFFDBD0),
+    val world = if (dark) WorldColors(
+        ground = Keynote.Black, tile = Color(0xFF1C1C1E), tileHigh = Color(0xFF2C2C2E), ink = Color(0xFFF5F5F7),
+        muted = Color(0xFF8E8E93), faint = Color(0xFF4A4A50), plate = plate, onPlate = Keynote.White,
+        onPlateMuted = Color(0xC7FFFFFF), accent = accent, bar = Color(0xFF0E0E10), dark = true,
+    ) else WorldColors(
+        ground = Keynote.White, tile = Color(0xFFF2F2F5), tileHigh = Color(0xFFE5E5EA), ink = Color(0xFF1C1C1E),
+        muted = Color(0xFF6E6E73), faint = Color(0xFFB4B4BA), plate = plate, onPlate = Keynote.White,
+        onPlateMuted = Color(0xD1FFFFFF), accent = accent, bar = Color(0xFFF7F7F9), dark = false,
     )
-    val world = WorldColors(
-        shell = shell,
-        onShell = Color(0xFFF2F0EA),
-        onShellMuted = lerpColor(shell, Color.White, 0.68f),
-        shellAccent = Pigment.Turmeric,
-        contour = if (dark) Color(0xFF0B0A09) else Pigment.Soot,
-        groundContour = if (dark) Color(0x99EFE9DC) else Pigment.Soot,
-        ochre = Pigment.RedOchre,
-        ochreInk = if (dark) Color(0xFFE5785D) else Pigment.RedOchre,
-        turmeric = if (dark) Pigment.Turmeric else Color(0xFF9A6A00),
-        muted = if (dark) Color(0xFFA89E90) else Color(0xFF6E685F),
-        panel = if (dark) Color(0xFF241D18) else Color.White,
+
+    val scheme = if (dark) darkColorScheme(
+        primary = accent,
+        onPrimary = lerpColor(plate, Color.Black, 0.55f),
+        primaryContainer = plate,
+        onPrimaryContainer = Keynote.White,
+        secondary = Color(0xFFC7C7CC),
+        onSecondary = Color(0xFF1C1C1E),
+        secondaryContainer = Color(0xFF2C2C2E),
+        onSecondaryContainer = Color(0xFFF5F5F7),
+        tertiary = Color(0xFFFFD27A),
+        onTertiary = Color(0xFF3D2A00),
+        tertiaryContainer = Color(0xFF3A2C0B),
+        onTertiaryContainer = Color(0xFFFFE2A6),
+        background = Keynote.Black,
+        onBackground = world.ink,
+        surface = Keynote.Black,
+        onSurface = world.ink,
+        surfaceVariant = Color(0xFF2C2C2E),
+        onSurfaceVariant = world.muted,
+        surfaceContainerLowest = Keynote.Black,
+        surfaceContainerLow = Color(0xFF121214),
+        surfaceContainer = Color(0xFF1C1C1E),
+        surfaceContainerHigh = Color(0xFF242426),
+        surfaceContainerHighest = Color(0xFF2C2C2E),
+        outline = Color(0xFF636366),
+        outlineVariant = Color(0xFF2C2C2E),
+        error = Color(0xFFFF6B60),
+        onError = Color(0xFF3A0703),
+        errorContainer = Color(0xFF4A1510),
+        onErrorContainer = Color(0xFFFFDAD5),
+        inverseSurface = world.ink,
+        inverseOnSurface = Keynote.Black,
+        inversePrimary = plate,
+    ) else lightColorScheme(
+        primary = plate,
+        onPrimary = Keynote.White,
+        primaryContainer = lerpColor(plate, Color.White, 0.86f),
+        onPrimaryContainer = lerpColor(plate, Color.Black, 0.45f),
+        secondary = Color(0xFF3A3A3C),
+        onSecondary = Keynote.White,
+        secondaryContainer = Color(0xFFE5E5EA),
+        onSecondaryContainer = Color(0xFF1C1C1E),
+        tertiary = Color(0xFF8A5A00),
+        onTertiary = Keynote.White,
+        tertiaryContainer = Color(0xFFFFF0CC),
+        onTertiaryContainer = Color(0xFF4A3300),
+        background = Keynote.White,
+        onBackground = world.ink,
+        surface = Keynote.White,
+        onSurface = world.ink,
+        surfaceVariant = Color(0xFFE9E9EE),
+        onSurfaceVariant = world.muted,
+        surfaceContainerLowest = Keynote.White,
+        surfaceContainerLow = Color(0xFFF7F7F9),
+        surfaceContainer = Color(0xFFF2F2F5),
+        surfaceContainerHigh = Color(0xFFECECF0),
+        surfaceContainerHighest = Color(0xFFE5E5EA),
+        outline = Color(0xFFAEAEB2),
+        outlineVariant = Color(0xFFE5E5EA),
+        error = Color(0xFFC4291C),
+        onError = Keynote.White,
+        errorContainer = Color(0xFFFFE4E0),
+        onErrorContainer = Color(0xFF5C0F08),
+        inverseSurface = world.ink,
+        inverseOnSurface = Keynote.White,
+        inversePrimary = lerpColor(plate, Color.White, 0.5f),
     )
     CompositionLocalProvider(LocalWorld provides world) {
-        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = AppShapes, content = content)
     }
 }
 

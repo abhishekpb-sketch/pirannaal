@@ -23,8 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Contacts
-import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,7 +32,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -97,7 +96,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val text = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.removePrefix("﻿")
+                    val text = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.removePrefix("\uFEFF")
                     if (text.trimStart().startsWith("{")) DataIO.fromJson(text) else DataIO.fromCsv(text)
                 }
             }
@@ -118,7 +117,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
             Column(Modifier.padding(pad).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 InfoCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Contacts, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Outlined.Contacts, null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.import_contacts_title), style = MaterialTheme.typography.titleMedium)
                     }
@@ -132,7 +131,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                 }
                 InfoCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.FileOpen, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Outlined.FileOpen, null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(R.string.import_file_title), style = MaterialTheme.typography.titleMedium)
                     }
@@ -174,7 +173,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { contacts = null }) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = { contacts = null }) { Text(stringResource(R.string.cancel)) }
                     Button(enabled = selected.isNotEmpty(), modifier = Modifier.weight(1f), onClick = {
                         scope.launch {
                             val chosen = list.filter { it.key in selected }
@@ -264,7 +263,7 @@ fun SyncScreen(vm: MainViewModel, nav: Nav) {
                                 Toast.makeText(ctx, ctx.getString(R.string.synced_n, n), Toast.LENGTH_LONG).show()
                             }
                         }) { Text(stringResource(R.string.sync_now)) }
-                        OutlinedButton(enabled = !busy && count > 0, onClick = {
+                        TextButton(enabled = !busy && count > 0, onClick = {
                             busy = true
                             scope.launch {
                                 val n = withContext(Dispatchers.IO) { DataIO.removeFromCalendar(ctx) }

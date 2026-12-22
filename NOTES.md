@@ -83,13 +83,19 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
   reminder is useless; the status bar shows the alarm icon on those evenings only.
 - The original app's paid features (share, export, print, sync) are all included free. "Sync" writes to a phone
   calendar (e.g. Google Calendar) rather than a cloud account of our own.
-- Design world "Mural pigments" (DESIGN.md, PRODUCT.md, .impeccable/): chosen by the user on 2026-12-08.
+- Design world "Keynote" (DESIGN.md, PRODUCT.md, .impeccable/): chosen by the user on 2026-12-22, replacing
+  "Mural pigments" (2026-12-08). Dark first: black stage, graphite tiles, one lit plate per screen.
 - 1.1.0 (2026-12-08): bottom-right + button, swipe between tabs, pirannaal optional per person, phone number with
   WhatsApp / call / message (also on reminders), collapsible next pirannaals, warmer dark theme, GitHub update checker.
 - 1.2.0 (2026-12-19): per-person reminders incl. a week or two ahead and the night before (simple checkbox
   list); month (and star, when certain) filled in from the date of birth; the add button opens
   into the form (container transform); faster start (tables read in one go on a background thread, off-screen pages
   built after the first frame), cached month grids, lighter list rows. DB v3 adds `reminders` (migration 2→3).
+- 1.3.0 (2026-12-22): Keynote redesign (new look, new icon, Inter + Anek variable fonts), clearer year view and
+  month starts, colour on chosen states; home stays composed under every other screen (`HomeLayer`), so Back
+  never rebuilds it; the add form is drawn over home instead of being a destination; layers hold still content
+  during motion; Detail's dates computed with the page. APK 3.5 → 3.0 MB (English + Malayalam strings only,
+  Inter trimmed to Latin and symbols).
 - Debug builds include `DebugReceiver` (src/debug) to seed/remove demo people: never ships in release.
   OnePlus Phone Manager flags debug installs as a "risk"; release installs are not flagged.
 - Still proposals awaiting approval: today's panchangam card, milestones (Shashtipoorthi, Sathabhishekam),

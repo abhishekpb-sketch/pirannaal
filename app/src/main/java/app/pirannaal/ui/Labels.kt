@@ -98,6 +98,7 @@ class Labels(private val ctx: Context, private val s: Settings) {
     fun dateFull(d: LocalDate): String = d.format(fmt("EEEE, d MMMM yyyy"))
     fun dateMedium(d: LocalDate): String = d.format(fmt("EEE, d MMM yyyy"))
     fun dateNoYear(d: LocalDate): String = d.format(fmt("EEEE, d MMM"))
+    fun dateShortNoYear(d: LocalDate): String = d.format(fmt("EEE, d MMM"))
     fun dayMonth(d: LocalDate): String = d.format(fmt("d MMMM"))
     fun dayMonthShort(d: LocalDate): String = d.format(fmt("d MMM"))
     fun monthName(m: Int): String = LocalDate.of(2000, m, 1).format(fmt("MMMM"))

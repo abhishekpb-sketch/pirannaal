@@ -22,9 +22,9 @@ android {
         applicationId = "app.pirannaal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         // -Pvname=x.y.z overrides the name (used to test the update prompt)
-        versionName = (project.findProperty("vname") as String?) ?: "1.2.0"
+        versionName = (project.findProperty("vname") as String?) ?: "1.3.0"
     }
 
     signingConfigs {
@@ -62,6 +62,13 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+        // The app speaks English and Malayalam: leave out the libraries' strings for every other language.
+        localeFilters += listOf("en", "ml")
+    }
+
+    packaging {
+        // Build metadata nothing reads at run time.
+        resources.excludes += listOf("DebugProbesKt.bin", "META-INF/*.version", "kotlin-tooling-metadata.json")
     }
 
     testOptions {

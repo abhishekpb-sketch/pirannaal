@@ -1,0 +1,5 @@
+# Pirannaal's own code is small: compile all of it ahead of time on install, so the first animations after
+# an install or update run as smoothly as they do once the system has profiled the app. (Compose and the
+# other libraries ship their own profiles, which are merged in.)
+HSPLapp/pirannaal/**;->**(**)**
+Lapp/pirannaal/**;

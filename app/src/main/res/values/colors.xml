@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_bg">#FFFBF6</color>
-    <color name="ic_bg">#7A2E12</color>
-    <color name="ic_flame">#FFC24B</color>
+    <color name="splash_bg">#FFFFFF</color>
+    <!-- The launcher icon's ground: the app's plate blue, its one lit colour. -->
+    <color name="ic_bg">#2141B0</color>
 </resources>

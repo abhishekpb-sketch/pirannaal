@@ -36,7 +36,7 @@ data class Settings(
     val calendarId: Long = -1,
 ) {
     companion object {
-        const val DEFAULT_THEME_COLOR = 0xFF1E4D33.toInt()
+        const val DEFAULT_THEME_COLOR = 0xFF2141B0.toInt()
     }
 }
 

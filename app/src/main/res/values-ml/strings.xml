@@ -24,11 +24,6 @@
     <string name="current">ഇപ്പോഴത്തേത്</string>
     <string name="permission_needed">ഇതിന് അനുമതി ആവശ്യമാണ്.</string>
 
-    <string name="upcoming">വരാനിരിക്കുന്നവ</string>
-    <string name="year_view">വർഷ കാഴ്ച</string>
-    <string name="list_view">പട്ടിക</string>
-    <string name="previous_year">മുൻ വർഷം</string>
-    <string name="next_year">അടുത്ത വർഷം</string>
     <string name="legend_date">ഇംഗ്ലീഷ് തീയതി</string>
     <string name="legend_pirannaal">പിറന്നാൾ (നാൾ പ്രകാരം)</string>
     <string name="nothing_on_day">ഈ ദിവസം ഒന്നുമില്ല.</string>
@@ -39,7 +34,6 @@
     <string name="add_first">ആളെ ചേർക്കുക</string>
     <string name="import_from_contacts">കോൺടാക്റ്റുകളിൽ നിന്ന്</string>
     <string name="place_tip">%1$s-ലെ സൂര്യോദയം അനുസരിച്ചാണ് പിറന്നാൾ കണക്കാക്കുന്നത്. മറ്റൊരിടത്താണ് ആഘോഷമെങ്കിൽ സ്ഥലം മാറ്റുക.</string>
-    <string name="reminders_off_section">ഓർമ്മപ്പെടുത്തൽ ഇല്ലാത്തവ</string>
     <string name="recently_deleted">അടുത്തിടെ ഇല്ലാതാക്കിയവ</string>
     <string name="close_call_chip">സംശയമുള്ള ദിവസം</string>
     <string name="close_call_short">ചില പഞ്ചാംഗങ്ങളിൽ തലേന്നോ പിറ്റേന്നോ ആകാം.</string>
@@ -87,6 +81,10 @@
     <string name="today">ഇന്ന്</string>
     <string name="tomorrow">നാളെ</string>
     <string name="yesterday">ഇന്നലെ</string>
+    <plurals name="days_unit">
+        <item quantity="one">ദിവസം</item>
+        <item quantity="other">ദിവസം</item>
+    </plurals>
     <plurals name="in_days">
         <item quantity="one">%d ദിവസത്തിനുള്ളിൽ</item>
         <item quantity="other">%d ദിവസത്തിനുള്ളിൽ</item>
@@ -108,7 +106,6 @@
     <string name="reminders_off_person">ഇദ്ദേഹത്തിന് ഓർമ്മപ്പെടുത്തലുകൾ ഓഫാണ്</string>
     <string name="chinese_year_of">%1$s വർഷം</string>
     <string name="how_worked_out">ഈ തീയതി എങ്ങനെ കണ്ടെത്തി</string>
-    <string name="coming_years">വരും വർഷങ്ങൾ</string>
     <string name="notes">കുറിപ്പുകൾ</string>
     <string name="out_of_range">1900–2149 വരെയുള്ള തീയതികൾ മാത്രമേ കണക്കാക്കാൻ കഴിയൂ.</string>
     <string name="delete_title">%1$s ഇല്ലാതാക്കണോ?</string>
@@ -156,7 +153,6 @@
     <string name="before_sunrise_note">സൂര്യോദയത്തിനു മുമ്പുള്ള ജനനം: മലയാള കണക്കിൽ ആ സമയം തലേ ദിവസത്തേതാണ്.</string>
     <string name="suggest_note">%1$s-ലെ സമയങ്ങൾ അനുസരിച്ചുള്ള നിർദ്ദേശങ്ങൾ. സംശയമുണ്ടെങ്കിൽ ജാതകം നോക്കുക.</string>
     <string name="remind_on_pirannaal">എല്ലാ വർഷവും പിറന്നാളിന് ഓർമ്മിപ്പിക്കുക</string>
-    <string name="colour">നിറം</string>
     <string name="reminders_title">ഓർമ്മപ്പെടുത്തലുകൾ</string>
     <string name="reminders_off">ഓഫ്</string>
     <string name="midnight_wish">അർദ്ധരാത്രി ആശംസിക്കാൻ</string>
@@ -203,8 +199,6 @@
 
     <string name="sec_appearance">രൂപം</string>
     <string name="app_colour">ആപ്പിന്റെ നിറം</string>
-    <string name="dynamic_colour">വാൾപേപ്പറിന്റെ നിറങ്ങൾ</string>
-    <string name="dynamic_colour_sub">Material You</string>
     <string name="day_night">പകൽ-രാത്രി തീം</string>
     <string name="by_system">സിസ്റ്റം അനുസരിച്ച്</string>
     <string name="light">ലൈറ്റ്</string>
@@ -329,7 +323,6 @@ Kotlin, kotlinx.coroutines: Apache License 2.0, © JetBrains s.r.o.\n\nസൂര
         <item quantity="one">%d ആൾ</item>
         <item quantity="other">%d ആളുകൾ</item>
     </plurals>
-    <string name="next_up">അടുത്തത്</string>
     <string name="whatsapp">WhatsApp</string>
     <string name="call">വിളിക്കുക</string>
     <string name="message">സന്ദേശം</string>

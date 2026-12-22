@@ -34,30 +34,30 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.BatteryAlert
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.CalendarViewWeek
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.BatteryAlert
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.CalendarViewWeek
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Error
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,7 +65,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -124,14 +123,14 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
     Scaffold(topBar = { BackTopBar(stringResource(R.string.menu_settings), onBack = { nav.back() }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
             item { SectionTitle(stringResource(R.string.sec_pirannaal)) }
-            item { SettingItem(stringResource(R.string.location), stringResource(R.string.location_sub, s.place.name), Icons.Rounded.Place, { nav.go(Routes.LOCATION) }) }
+            item { SettingItem(stringResource(R.string.location), stringResource(R.string.location_sub, s.place.name), Icons.Outlined.Place, { nav.go(Routes.LOCATION) }) }
             item {
-                SettingItem(stringResource(R.string.sunrise_setting), labels.sunriseMode(s.rules.sunrise), Icons.Rounded.WbSunny, { dialog = "sunrise" })
+                SettingItem(stringResource(R.string.sunrise_setting), labels.sunriseMode(s.rules.sunrise), Icons.Outlined.WbSunny, { dialog = "sunrise" })
             }
             item {
                 SettingItem(
                     stringResource(R.string.star_rule), stringResource(if (s.rules.star == StarRule.SIX_NAZHIKA) R.string.rule_six else R.string.rule_tenth),
-                    Icons.Rounded.Star, { dialog = "star" },
+                    Icons.Outlined.Star, { dialog = "star" },
                 )
             }
             item {
@@ -142,27 +141,27 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                             TwiceRule.ALWAYS_FIRST -> R.string.twice_first
                             TwiceRule.ALWAYS_SECOND -> R.string.twice_second
                         }
-                    ), Icons.Rounded.DateRange, { dialog = "twice" },
+                    ), Icons.Outlined.DateRange, { dialog = "twice" },
                 )
             }
             item {
                 SettingItem(
                     stringResource(R.string.name_style), stringResource(
                         when (s.nameStyle) { NameStyle.ENGLISH -> R.string.names_en; NameStyle.MALAYALAM -> R.string.names_ml; NameStyle.BOTH -> R.string.names_both }
-                    ), Icons.Rounded.Translate, { dialog = "names" },
+                    ), Icons.Outlined.Translate, { dialog = "names" },
                 )
             }
-            item { SettingItem(stringResource(R.string.how_title), stringResource(R.string.how_sub), Icons.Rounded.Info, { nav.go(Routes.info("how")) }) }
+            item { SettingItem(stringResource(R.string.how_title), stringResource(R.string.how_sub), Icons.Outlined.Info, { nav.go(Routes.info("how")) }) }
 
             item { SectionTitle(stringResource(R.string.sec_calendar)) }
             item {
-                SettingItem(stringResource(R.string.week_start), s.weekStart.getDisplayName(TextStyle.FULL, labels.locale), Icons.Rounded.CalendarViewWeek, { dialog = "week" })
+                SettingItem(stringResource(R.string.week_start), s.weekStart.getDisplayName(TextStyle.FULL, labels.locale), Icons.Outlined.CalendarViewWeek, { dialog = "week" })
             }
             item {
                 SettingItem(
                     stringResource(R.string.date_picker), stringResource(
                         when (s.datePicker) { DatePickerStyle.WHEEL -> R.string.picker_wheel; DatePickerStyle.CALENDAR -> R.string.picker_calendar; DatePickerStyle.TYPING -> R.string.picker_typing }
-                    ), Icons.Rounded.DateRange, { dialog = "picker" },
+                    ), Icons.Outlined.DateRange, { dialog = "picker" },
                 )
             }
             item { SwitchItem(stringResource(R.string.show_zodiac), null, s.showZodiac) { v -> vm.updateSettings { it.copy(showZodiac = v) } } }
@@ -172,12 +171,12 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
             item {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Palette, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Outlined.Palette, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(18.dp))
                         Text(stringResource(R.string.app_colour), style = MaterialTheme.typography.bodyLarge)
                     }
                     Spacer(Modifier.height(12.dp))
-                    ColorSwatches(ThemeColors, s.themeColor, Modifier.padding(start = 40.dp)) { c ->
+                    ColorSwatches(ThemeColors, s.themeColor.takeIf { it in ThemeColors } ?: ThemeColors[0], Modifier.padding(start = 40.dp)) { c ->
                         vm.updateSettings { it.copy(themeColor = c, dynamicColor = false) }
                     }
                 }
@@ -186,28 +185,28 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                 SettingItem(
                     stringResource(R.string.day_night), stringResource(
                         when (s.darkMode) { DarkMode.SYSTEM -> R.string.by_system; DarkMode.LIGHT -> R.string.light; DarkMode.DARK -> R.string.dark }
-                    ), Icons.Rounded.DarkMode, { dialog = "dark" },
+                    ), Icons.Outlined.DarkMode, { dialog = "dark" },
                 )
             }
             item {
-                SettingItem(stringResource(R.string.language), AppLocale.label(ctx), Icons.Rounded.Language, { dialog = "lang" })
+                SettingItem(stringResource(R.string.language), AppLocale.label(ctx), Icons.Outlined.Language, { dialog = "lang" })
             }
 
             item { SectionTitle(stringResource(R.string.sec_notifications)) }
-            item { SettingItem(stringResource(R.string.menu_notifications), stringResource(R.string.reminders_sub), Icons.Rounded.Notifications, { nav.go(Routes.REMINDERS) }) }
-            item { SwitchItem(stringResource(R.string.notification_sound), null, s.notificationSound, Icons.Rounded.VolumeUp) { v -> vm.updateSettings { it.copy(notificationSound = v) } } }
-            item { SettingItem(stringResource(R.string.troubleshoot), stringResource(R.string.troubleshoot_sub), Icons.Rounded.BugReport, { nav.go(Routes.TROUBLESHOOT) }) }
+            item { SettingItem(stringResource(R.string.menu_notifications), stringResource(R.string.reminders_sub), Icons.Outlined.Notifications, { nav.go(Routes.REMINDERS) }) }
+            item { SwitchItem(stringResource(R.string.notification_sound), null, s.notificationSound, Icons.AutoMirrored.Outlined.VolumeUp) { v -> vm.updateSettings { it.copy(notificationSound = v) } } }
+            item { SettingItem(stringResource(R.string.troubleshoot), stringResource(R.string.troubleshoot_sub), Icons.Outlined.BugReport, { nav.go(Routes.TROUBLESHOOT) }) }
 
             item { SectionTitle(stringResource(R.string.sec_data)) }
             item { SwitchItem(stringResource(R.string.show_deleted), stringResource(R.string.show_deleted_sub), s.showDeleted) { v -> vm.updateSettings { it.copy(showDeleted = v) } } }
-            item { SettingItem(stringResource(R.string.recently_deleted), null, Icons.Rounded.Delete, { nav.go(Routes.TRASH) }) }
+            item { SettingItem(stringResource(R.string.recently_deleted), null, Icons.Outlined.Delete, { nav.go(Routes.TRASH) }) }
 
             item { SectionTitle(stringResource(R.string.sec_about)) }
-            item { SettingItem(stringResource(R.string.privacy), null, Icons.Rounded.PrivacyTip, { nav.go(Routes.info("privacy")) }) }
-            item { SettingItem(stringResource(R.string.licenses), null, Icons.Rounded.Description, { nav.go(Routes.info("licenses")) }) }
-            item { SettingItem(stringResource(R.string.app_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Icons.Rounded.Info) }
+            item { SettingItem(stringResource(R.string.privacy), null, Icons.Outlined.PrivacyTip, { nav.go(Routes.info("privacy")) }) }
+            item { SettingItem(stringResource(R.string.licenses), null, Icons.Outlined.Description, { nav.go(Routes.info("licenses")) }) }
+            item { SettingItem(stringResource(R.string.app_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Icons.Outlined.Info) }
             item {
-                SettingItem(stringResource(R.string.check_updates), app.pirannaal.update.Updater.RELEASES_PAGE.removePrefix("https://"), Icons.Rounded.SystemUpdate, {
+                SettingItem(stringResource(R.string.check_updates), app.pirannaal.update.Updater.RELEASES_PAGE.removePrefix("https://"), Icons.Outlined.SystemUpdate, {
                     vm.checkForUpdate(manual = true) { found ->
                         when (found) {
                             null -> Toast.makeText(ctx, ctx.getString(R.string.update_offline), Toast.LENGTH_SHORT).show()
@@ -335,7 +334,7 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
                     }) { Text(stringResource(R.string.allow)) }
                 }
             }
-            item { SettingItem(stringResource(R.string.remind_time), timeText, Icons.Rounded.AccessTime, { timeDialog = true }) }
+            item { SettingItem(stringResource(R.string.remind_time), timeText, Icons.Outlined.AccessTime, { timeDialog = true }) }
             item { SectionTitle(stringResource(R.string.remind_when)) }
             fun toggle(l: Int) = vm.updateSettings { it.copy(remindLeads = if (l in it.remindLeads) it.remindLeads - l else it.remindLeads + l) }
             items(Lead.DAYS, key = { it }) { l -> CheckboxRow(labels.lead(l), null, l in s.remindLeads) { toggle(l) } }
@@ -358,7 +357,7 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
             item {
                 Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     FilledTonalButton(onClick = { Notifier.test(ctx) }) { Text(stringResource(R.string.send_test)) }
-                    OutlinedButton(onClick = { nav.go(Routes.TROUBLESHOOT) }) { Text(stringResource(R.string.troubleshoot)) }
+                    TextButton(onClick = { nav.go(Routes.TROUBLESHOOT) }) { Text(stringResource(R.string.troubleshoot)) }
                 }
             }
             item {
@@ -415,7 +414,7 @@ fun TroubleshootScreen(vm: MainViewModel, nav: Nav) {
                     .onFailure { ctx.startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
             }
             InfoCard {
-                Text(stringResource(R.string.ts_next), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.ts_next), style = MaterialTheme.typography.titleSmall, color = app.pirannaal.ui.theme.LocalWorld.current.muted)
                 Text(labels.dateFull(next.toLocalDate()) + " · " + next.toLocalTime().format(DateTimeFormatter.ofPattern("h:mm a", labels.locale)), style = MaterialTheme.typography.bodyLarge)
             }
             InfoCard {
@@ -426,7 +425,7 @@ fun TroubleshootScreen(vm: MainViewModel, nav: Nav) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = { Notifier.test(ctx) }) { Text(stringResource(R.string.send_test)) }
-                OutlinedButton(onClick = {
+                TextButton(onClick = {
                     scope.launch {
                         ReminderScheduler.deliver(ctx, LocalDate.now(), force = true)
                         Toast.makeText(ctx, ctx.getString(R.string.ts_ran_today), Toast.LENGTH_SHORT).show()
@@ -442,7 +441,7 @@ private fun CheckRow(ok: Boolean, title: String, body: String, warnOnly: Boolean
     InfoCard {
         Row(verticalAlignment = Alignment.Top) {
             Icon(
-                when { ok -> Icons.Rounded.CheckCircle; warnOnly -> Icons.Rounded.BatteryAlert; else -> Icons.Rounded.Error },
+                when { ok -> Icons.Outlined.CheckCircle; warnOnly -> Icons.Outlined.BatteryAlert; else -> Icons.Outlined.Error },
                 null,
                 tint = when { ok -> MaterialTheme.colorScheme.primary; warnOnly -> MaterialTheme.colorScheme.tertiary; else -> MaterialTheme.colorScheme.error },
             )
@@ -488,15 +487,15 @@ fun LocationScreen(vm: MainViewModel, nav: Nav) {
                 )
             }
             item {
-                SettingItem(stringResource(R.string.current), "${s.place.name} · %.4f, %.4f · %s".format(s.place.lat, s.place.lon, s.place.zoneId), Icons.Rounded.CheckCircle)
+                SettingItem(stringResource(R.string.current), "${s.place.name} · %.4f, %.4f · %s".format(s.place.lat, s.place.lon, s.place.zoneId), Icons.Outlined.CheckCircle)
             }
             item {
-                SettingItem(stringResource(R.string.use_my_location), stringResource(R.string.use_my_location_sub), Icons.Rounded.MyLocation, {
+                SettingItem(stringResource(R.string.use_my_location), stringResource(R.string.use_my_location_sub), Icons.Outlined.MyLocation, {
                     if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) useMyLocation()
                     else perm.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 })
             }
-            item { SettingItem(stringResource(R.string.enter_coordinates), null, Icons.Rounded.Place, { custom = true }) }
+            item { SettingItem(stringResource(R.string.enter_coordinates), null, Icons.Outlined.Place, { custom = true }) }
             item {
                 OutlinedTextField(
                     query, { query = it }, placeholder = { Text(stringResource(R.string.search_city)) }, singleLine = true,
@@ -544,7 +543,7 @@ fun LocationScreen(vm: MainViewModel, nav: Nav) {
 
 @Composable
 private fun PlaceRow(p: Place, selected: Boolean, onClick: () -> Unit) {
-    SettingItem(p.name, p.zoneId.substringAfter('/').replace('_', ' '), if (selected) Icons.Rounded.CheckCircle else null, onClick)
+    SettingItem(p.name, p.zoneId.substringAfter('/').replace('_', ' '), if (selected) Icons.Outlined.CheckCircle else null, onClick)
 }
 
 // ====================================================================== Trash
@@ -573,8 +572,8 @@ fun TrashScreen(vm: MainViewModel, nav: Nav) {
                         Text(e.name, style = MaterialTheme.typography.titleMedium)
                         Text(labels.kind(e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { vm.restore(e.id) }) { Icon(Icons.Rounded.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.restore)) }
-                    TextButton(onClick = { vm.deleteForever(e.id) }) { Icon(Icons.Rounded.DeleteSweep, stringResource(R.string.delete_forever)) }
+                    TextButton(onClick = { vm.restore(e.id) }) { Icon(Icons.Outlined.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.restore)) }
+                    TextButton(onClick = { vm.deleteForever(e.id) }) { Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.delete_forever)) }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }

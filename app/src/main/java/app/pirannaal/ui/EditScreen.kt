@@ -27,13 +27,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.Contacts
-import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
@@ -50,8 +50,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -65,15 +65,14 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
@@ -95,6 +94,11 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 
 /**
  * What the date (and time) of birth says about the pirannaal. A list with one entry is certain.
@@ -111,7 +115,7 @@ private class BirthHints(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
+fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown: Boolean = false) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val calc by vm.calc.collectAsStateWithLifecycle()
     val labels = rememberLabels(settings)
@@ -221,9 +225,15 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
     }
 
     // Opened from the add button, the form grows out of it (Motion.kt).
-    Scaffold(modifier = Modifier.addFormContainer(id == 0L && prefill == null), topBar = {
+    Scaffold(modifier = Modifier.addFormContainer(grown), topBar = {
         BackTopBar(stringResource(if (id == 0L) R.string.new_event else R.string.edit_event), onBack = { nav.back() }) {
-            TextButton(onClick = { save() }) { Text(stringResource(R.string.save)) }
+            // Saving is this screen's one solid plate.
+            val w = app.pirannaal.ui.theme.LocalWorld.current
+            Button(
+                onClick = { save() }, modifier = Modifier.padding(end = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = w.plate, contentColor = w.onPlate),
+                contentPadding = PaddingValues(horizontal = 22.dp),
+            ) { Text(stringResource(R.string.save)) }
         }
     }) { pad ->
         if (!loaded) return@Scaffold
@@ -231,44 +241,55 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
             Modifier.padding(pad).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            OutlinedTextField(
+            TextField(
                 value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, modifier = Modifier.fillMaxWidth(), shape = FieldShape, colors = fieldColors(),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 val kinds = listOf(EventKind.BIRTHDAY to R.string.kind_birthday, EventKind.ANNIVERSARY to R.string.kind_anniversary, EventKind.OTHER to R.string.kind_other)
                 kinds.forEachIndexed { i, (k, res) ->
-                    SegmentedButton(selected = kind == k, onClick = { kind = k }, shape = SegmentedButtonDefaults.itemShape(i, kinds.size)) {
+                    SegmentedButton(
+                        selected = kind == k, onClick = { kind = k }, shape = SegmentedButtonDefaults.itemShape(i, kinds.size),
+                        colors = app.pirannaal.ui.theme.LocalWorld.current.let { w ->
+                            SegmentedButtonDefaults.colors(
+                                activeContainerColor = chosenContainer(), activeContentColor = w.accent, activeBorderColor = Color.Transparent,
+                                inactiveContainerColor = w.tile, inactiveContentColor = w.muted, inactiveBorderColor = Color.Transparent,
+                            )
+                        },
+                    ) {
                         Text(stringResource(res), maxLines = 1)
                     }
                 }
             }
             Reveal(kind == EventKind.OTHER) {
-                OutlinedTextField(
+                TextField(
                     value = label, onValueChange = { label = it }, label = { Text(stringResource(R.string.label_hint)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), shape = FieldShape, colors = fieldColors(),
                 )
             }
-            OutlinedTextField(
+            TextField(
                 value = phone, onValueChange = { phone = it }, label = { Text(stringResource(R.string.phone_label)) },
                 supportingText = { Text(stringResource(R.string.phone_help)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { Icon(Icons.Rounded.Phone, null) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(), shape = FieldShape, colors = fieldColors(),
+                leadingIcon = { Icon(Icons.Outlined.Phone, null) },
                 trailingIcon = {
                     IconButton(onClick = {
                         runCatching { pickContact.launch(android.content.Intent(android.content.Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
-                    }) { Icon(Icons.Rounded.Contacts, stringResource(R.string.pick_contact)) }
+                    }) { Icon(Icons.Outlined.Contacts, stringResource(R.string.pick_contact)) }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
             )
 
             // ---------------- English date
             InfoCard {
-                Text(stringResource(R.string.english_date), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.english_date), style = MaterialTheme.typography.titleSmall, color = app.pirannaal.ui.theme.LocalWorld.current.muted)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { dateDialog = true }, modifier = Modifier.weight(1f)) {
+                    FilledTonalButton(
+                        onClick = { dateDialog = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = chosenContainer(), contentColor = app.pirannaal.ui.theme.LocalWorld.current.accent),
+                    ) {
                         Text(
                             when {
                                 day == null || month == null -> stringResource(R.string.add_date)
@@ -277,12 +298,12 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                             }
                         )
                     }
-                    if (day != null) IconButton(onClick = { day = null; month = null; year = null }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
+                    if (day != null) IconButton(onClick = { day = null; month = null; year = null }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
                 }
                 Reveal(day != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         Text(stringResource(R.string.remind_on_date), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = trackDate, onCheckedChange = { trackDate = it })
+                        Switch(checked = trackDate, onCheckedChange = { trackDate = it }, colors = switchColors())
                     }
                 }
             }
@@ -296,7 +317,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                         Text(stringResource(R.string.also_pirannaal), style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(R.string.also_pirannaal_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = pirOn, onCheckedChange = { pirOn = it })
+                    Switch(checked = pirOn, onCheckedChange = { pirOn = it }, colors = switchColors())
                 }
                 Reveal(pirOn) {
                     Column {
@@ -341,9 +362,9 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                                 AssistChip(
                                     onClick = { timeDialog = true },
                                     label = { Text(birthTime?.let { stringResource(R.string.born_at, labels.time(h.dob.atTime(LocalTime.parse(it)).atZone(zone).toEpochSecond())) } ?: stringResource(R.string.add_birth_time)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Schedule, null, Modifier.size(18.dp)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp)) },
                                 )
-                                if (birthTime != null) IconButton(onClick = { birthTime = null }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
+                                if (birthTime != null) IconButton(onClick = { birthTime = null }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
                             }
                             if (h.beforeSunriseChangedMonth) {
                                 Text(stringResource(R.string.before_sunrise_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -358,7 +379,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                         Reveal(star != null && malMonth != null) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                                 Text(stringResource(R.string.remind_on_pirannaal), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                Switch(checked = trackPir, onCheckedChange = { trackPir = it })
+                                Switch(checked = trackPir, onCheckedChange = { trackPir = it }, colors = switchColors())
                             }
                         }
                     }
@@ -374,15 +395,9 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav) {
                 reminders = if (set.isEmpty() || set == settings.remindLeads) null else Lead.encode(set)
             }
 
-            InfoCard {
-                Text(stringResource(R.string.colour), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(10.dp))
-                ColorSwatches(PersonColors, color) { color = it }
-            }
-
-            OutlinedTextField(
+            TextField(
                 value = notes, onValueChange = { notes = it }, label = { Text(stringResource(R.string.notes)) },
-                modifier = Modifier.fillMaxWidth(), minLines = 2,
+                modifier = Modifier.fillMaxWidth(), minLines = 2, shape = FieldShape, colors = fieldColors(),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
@@ -429,8 +444,8 @@ private fun RemindersCard(chosen: Set<Int>, labels: Labels, onChange: (Set<Int>)
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                if (chosen.isEmpty()) Icons.Rounded.NotificationsOff else Icons.Rounded.NotificationsActive, null,
-                tint = MaterialTheme.colorScheme.primary,
+                if (chosen.isEmpty()) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications, null,
+                tint = if (chosen.isEmpty()) muted else app.pirannaal.ui.theme.LocalWorld.current.accent,
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -464,7 +479,12 @@ private fun ChoiceChips(options: List<Triple<Int, String, String>>, selected: In
             val on = selected == value
             FilterChip(
                 selected = on, onClick = { onPick(value) }, label = { Text("$name · $range") },
-                leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null,
+                leadingIcon = if (on) { { Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)) } } else null,
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = chosenContainer(),
+                    selectedLabelColor = app.pirannaal.ui.theme.LocalWorld.current.accent,
+                    selectedLeadingIconColor = app.pirannaal.ui.theme.LocalWorld.current.accent,
+                ),
             )
         }
     }
@@ -475,9 +495,10 @@ private fun ChoiceChips(options: List<Triple<Int, String, String>>, selected: In
 private fun NameDropdown(title: String, names: List<Malayalam.Name>, selected: Int?, note: String? = null, onSelect: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
-        OutlinedTextField(
+        TextField(
             value = selected?.let { "${names[it].en} · ${names[it].ml}" } ?: "",
             onValueChange = {}, readOnly = true, label = { Text(title) },
+            shape = FieldShape, colors = fieldColors(app.pirannaal.ui.theme.LocalWorld.current.tileHigh),
             supportingText = note?.let { { Text(it) } },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),

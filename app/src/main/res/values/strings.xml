@@ -26,11 +26,6 @@
     <string name="permission_needed">Permission is needed for this.</string>
 
     <!-- Home -->
-    <string name="upcoming">Upcoming</string>
-    <string name="year_view">Year view</string>
-    <string name="list_view">Upcoming list</string>
-    <string name="previous_year">Previous year</string>
-    <string name="next_year">Next year</string>
     <string name="legend_date">English date</string>
     <string name="legend_pirannaal">Pirannaal (by star)</string>
     <string name="nothing_on_day">Nothing on this day.</string>
@@ -41,7 +36,6 @@
     <string name="add_first">Add someone</string>
     <string name="import_from_contacts">Import from contacts</string>
     <string name="place_tip">Pirannaal dates are worked out for sunrise at %1$s. Celebrating somewhere else? Change the place.</string>
-    <string name="reminders_off_section">Without reminders</string>
     <string name="recently_deleted">Recently deleted</string>
     <string name="close_call_chip">Close call</string>
     <string name="close_call_short">Close call: some panchangams may list the next or previous day.</string>
@@ -99,6 +93,11 @@
         <item quantity="one">in %d day</item>
         <item quantity="other">in %d days</item>
     </plurals>
+    <!-- The word under the big number on the home screen's tiles: "2" / "days". -->
+    <plurals name="days_unit">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
     <plurals name="days_ago">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>
@@ -113,7 +112,6 @@
     <string name="reminders_off_person">Reminders are off for this person</string>
     <string name="chinese_year_of">Year of the %1$s</string>
     <string name="how_worked_out">How this date was worked out</string>
-    <string name="coming_years">Coming years</string>
     <string name="notes">Notes</string>
     <string name="out_of_range">Dates can be worked out for 1900–2149 only.</string>
     <string name="delete_title">Delete %1$s?</string>
@@ -163,7 +161,6 @@
     <string name="before_sunrise_note">Born before sunrise: by Malayalam reckoning the day still belonged to the previous date.</string>
     <string name="suggest_note">Suggestions use times for %1$s. If you\'re unsure, check the horoscope (jathakam).</string>
     <string name="remind_on_pirannaal">Remind me on the pirannaal every year</string>
-    <string name="colour">Colour</string>
     <string name="reminders_title">Reminders</string>
     <string name="reminders_off">Off</string>
     <string name="midnight_wish">For a midnight wish</string>
@@ -211,8 +208,6 @@
 
     <string name="sec_appearance">Appearance</string>
     <string name="app_colour">App colour</string>
-    <string name="dynamic_colour">Match wallpaper colours</string>
-    <string name="dynamic_colour_sub">Material You</string>
     <string name="day_night">Day-night theme</string>
     <string name="by_system">By system</string>
     <string name="light">Light</string>
@@ -343,7 +338,6 @@ Kotlin and kotlinx.coroutines: Apache License 2.0, © JetBrains s.r.o.\n\nSunris
         <item quantity="one">%d person</item>
         <item quantity="other">%d people</item>
     </plurals>
-    <string name="next_up">Next</string>
     <string name="whatsapp">WhatsApp</string>
     <string name="call">Call</string>
     <string name="message">Message</string>

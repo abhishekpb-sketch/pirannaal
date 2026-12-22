@@ -18,15 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Sms
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Chat
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,12 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,11 +52,10 @@ import app.pirannaal.R
 import app.pirannaal.astro.Malayalam
 import app.pirannaal.domain.OccType
 import app.pirannaal.domain.ReminderPlan
-import app.pirannaal.domain.Occurrence
 import app.pirannaal.domain.Zodiac
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.temporal.ChronoUnit
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 @Composable
 fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
@@ -80,11 +76,11 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
     }
     event ?: return
 
-    val upcoming by produceState<List<Occurrence>?>(null, event, calc, today) {
-        value = withContext(Dispatchers.Default) { calc.occ.upcoming(event, today, 5) }
-    }
-    val nextDate = upcoming?.firstOrNull { it.type == OccType.DATE }
-    val nextPir = upcoming?.firstOrNull { it.type == OccType.PIRANNAAL }
+    // Worked out with the page rather than a frame or two later, when it would arrive mid-slide and make the
+    // page lay itself out again.
+    val upcoming = remember(event, calc, today) { calc.occ.upcoming(event, today, 5) }
+    val nextDate = upcoming.firstOrNull { it.type == OccType.DATE }
+    val nextPir = upcoming.firstOrNull { it.type == OccType.PIRANNAAL }
 
     Scaffold(topBar = {
         BackTopBar("", onBack = { nav.back() }) {
@@ -95,46 +91,61 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                     nextPir?.let { append("\n").append(labels.title(it)).append(" (").append(labels.starInMonth(event.star!!, event.malMonth!!)).append(") — ").append(labels.dateFull(it.date)) }
                 }
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-            }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
-            IconButton(onClick = { nav.edit(event.id, null) }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
-            if (event.deletedAt == null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete)) }
+            }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
+            IconButton(onClick = { nav.edit(event.id, null) }) { Icon(Icons.Outlined.Edit, stringResource(R.string.edit)) }
+            if (event.deletedAt == null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
         }
     }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 val w = LocalWorld.current
                 Column(
-                    Modifier.fillMaxWidth().background(w.shell).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         EventBadge(event.color, event.initial, event.hasPirannaal, 68.dp)
                         Spacer(Modifier.width(18.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(event.name, style = MaterialTheme.typography.headlineMedium, color = w.onShell)
-                            Text(labels.kind(event), style = MaterialTheme.typography.titleSmall, color = w.shellAccent)
+                            Text(event.name, style = MaterialTheme.typography.headlineLarge, color = w.ink)
+                            Text(labels.kind(event), style = MaterialTheme.typography.titleSmall, color = w.muted)
+                        }
+                    }
+                    // The nearest day leads the page, as on the home screen: how long to go, large and in ink, and
+                    // whose day it is.
+                    val lead = listOfNotNull(nextDate, nextPir).minByOrNull { it.date }
+                    if (lead != null) {
+                        val type = MaterialTheme.typography
+                        val d = ChronoUnit.DAYS.between(today, lead.date).toInt()
+                        Column(Modifier.padding(top = 22.dp)) {
+                            if (d == 0) Text(labels.relative(0), style = type.headlineLarge, color = w.ink)
+                            else CountLine(d.toString(), type.displayMedium, ctx.resources.getQuantityString(R.plurals.days_unit, d), type.titleLarge, w.ink)
+                            Text(
+                                labels.title(lead) + " · " + labels.dateNoYear(lead.date).replace(' ', '\u00A0'),
+                                style = type.bodyMedium, color = w.muted,
+                            )
                         }
                     }
                     val phone = event.phone
                     if (!phone.isNullOrBlank()) {
                         Spacer(Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ReachButton(Icons.Rounded.Chat, stringResource(R.string.whatsapp), primary = true) { app.pirannaal.io.Reach.whatsApp(ctx, phone) }
-                            ReachButton(Icons.Rounded.Call, stringResource(R.string.call)) { app.pirannaal.io.Reach.call(ctx, phone) }
-                            ReachButton(Icons.Rounded.Sms, stringResource(R.string.message)) { app.pirannaal.io.Reach.sms(ctx, phone) }
+                            ReachButton(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.whatsapp), primary = true) { app.pirannaal.io.Reach.whatsApp(ctx, phone) }
+                            ReachButton(Icons.Outlined.Call, stringResource(R.string.call)) { app.pirannaal.io.Reach.call(ctx, phone) }
+                            ReachButton(Icons.Outlined.Sms, stringResource(R.string.message)) { app.pirannaal.io.Reach.sms(ctx, phone) }
                         }
                     }
                     // When this person's dates will be announced, so there are no surprises (or missed gifts).
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(
-                            if (event.notify) Icons.Rounded.Notifications else Icons.Rounded.NotificationsOff, null,
-                            Modifier.padding(top = 1.dp).size(16.dp), tint = w.onShellMuted,
+                            if (event.notify) Icons.Outlined.Notifications else Icons.Outlined.NotificationsOff, null,
+                            Modifier.padding(top = 1.dp).size(16.dp), tint = w.muted,
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             if (!event.notify) stringResource(R.string.reminders_off_person)
                             else labels.leads(ReminderPlan.leadsFor(event, settings.remindLeads)),
-                            style = MaterialTheme.typography.bodySmall, color = w.onShellMuted,
+                            style = MaterialTheme.typography.bodySmall, color = w.muted,
                         )
                     }
                 }
@@ -142,7 +153,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
 
             if (event.hasDate) item {
                 InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.english_date), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.english_date), style = MaterialTheme.typography.titleSmall, color = LocalWorld.current.muted)
                     Spacer(Modifier.height(6.dp))
                     val dateText = event.fullDate?.let { labels.dateFull(it) } ?: labels.dayMonth(java.time.LocalDate.of(2000, event.month!!, event.day!!))
                     Text(dateText, style = MaterialTheme.typography.titleMedium)
@@ -170,7 +181,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StarDiamond(14.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.pirannaal_heading), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.pirannaal_heading), style = MaterialTheme.typography.titleSmall, color = LocalWorld.current.muted)
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(labels.starInMonth(event.star!!, event.malMonth!!), style = MaterialTheme.typography.titleMedium)
@@ -189,7 +200,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.tertiaryContainer).padding(12.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                Icon(Icons.Rounded.WarningAmber, null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Outlined.WarningAmber, null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     stringResource(R.string.close_call_body, p.alternatives.joinToString(" / ") { labels.dateNoYear(it.date) }),
@@ -221,7 +232,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                                 }
                             }
                         }
-                        val later = upcoming.orEmpty().filter { it.type == OccType.PIRANNAAL }.drop(1).take(4)
+                        val later = upcoming.filter { it.type == OccType.PIRANNAAL }.drop(1).take(4)
                         if (later.isNotEmpty()) {
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { showLater = !showLater }.padding(vertical = 8.dp),
@@ -248,7 +259,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                                 }
                             }
                         }
-                    } else if (upcoming != null) {
+                    } else {
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.out_of_range), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                     }
@@ -257,7 +268,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
 
             if (event.notes.isNotBlank()) item {
                 InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.notes), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.notes), style = MaterialTheme.typography.titleSmall, color = LocalWorld.current.muted)
                     Spacer(Modifier.height(6.dp))
                     Text(event.notes, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -276,27 +287,31 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
 
 @Composable
 private fun NextLine(title: String, date: String, relative: String) {
-    Row(verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(date, style = MaterialTheme.typography.titleLarge)
+    // How far away shares the small line above, so the date itself has the tile's full width.
+    Column {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(12.dp))
+            Text(relative, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        Text(relative, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp))
+        Text(date, style = MaterialTheme.typography.titleMedium.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading))
     }
 }
 
-/** A pill on the green header: lime outline, or filled turmeric for the main way to reach someone. */
+/**
+ * A way to reach the person. The main one (WhatsApp) is the screen's one lit element, filled with the
+ * colourway; the others sit on graphite.
+ */
 @Composable
 private fun ReachButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
     val w = LocalWorld.current
-    androidx.compose.material3.OutlinedButton(
+    androidx.compose.material3.Button(
         onClick = onClick,
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-            containerColor = if (primary) w.shellAccent else androidx.compose.ui.graphics.Color.Transparent,
-            contentColor = if (primary) app.pirannaal.ui.theme.Pigment.Soot else w.onShell,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = if (primary) w.plate else w.tile,
+            contentColor = if (primary) w.onPlate else w.ink,
         ),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, if (primary) w.contour else w.onShellMuted),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label)
     }
