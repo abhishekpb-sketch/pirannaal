@@ -195,7 +195,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
 
     // What the date (and time) of birth says about the month and star.
     val hints by produceState<BirthHints?>(null, dob, birthTime, calc) {
-        value = if (dob == null) null else withContext(Dispatchers.Default) {
+        value = if (dob == null || !settings.malayalam) null else withContext(Dispatchers.Default) {
             try {
                 val e = calc.engine
                 val mode = settings.rules.sunrise
@@ -213,7 +213,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
     // When the date of birth settles the month or the star, fill it in; never over a choice made by hand.
     // If the date changes so it no longer settles it, take back what was filled in.
     LaunchedEffect(hint, pirOn, loaded) {
-        if (!pirOn || !loaded || (dob != null && hint == null)) return@LaunchedEffect
+        if (!settings.malayalam || !pirOn || !loaded || (dob != null && hint == null)) return@LaunchedEffect
         val m = hint?.months?.singleOrNull()
         if (malMonth == null || autoMonth) { malMonth = m; autoMonth = m != null }
         val st = hint?.stars?.singleOrNull()?.star
@@ -229,7 +229,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
         error = when {
             n.isEmpty() -> labels.text(R.string.err_name)
             pirOn && (st == null || mm == null) -> labels.text(R.string.err_pirannaal_partial)
-            !hasDate && !hasPir -> labels.text(R.string.err_nothing)
+            !hasDate && !hasPir -> labels.text(if (settings.malayalam) R.string.err_nothing else R.string.err_no_date)
             else -> null
         }
         if (error != null) return
@@ -247,6 +247,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
         ) { nav.back() }
     }
 
+    val formReady = rememberAfterFirstFrame()
     // Opened from the add button, the form grows out of it (Motion.kt).
     Scaffold(modifier = Modifier.addFormContainer(grown), topBar = {
         BackTopBar(stringResource(if (id == 0L) R.string.new_event else R.string.edit_event), onBack = { nav.back() }) {
@@ -259,7 +260,9 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
             ) { Text(stringResource(R.string.save)) }
         }
     }) { pad ->
-        if (!loaded) return@Scaffold
+        // The form is built a frame after its frame and bar: it is still hidden then (under the add button's colour,
+        // or at the start of the slide), and the first frame of the move stays short.
+        if (!loaded || !formReady) return@Scaffold
         Column(
             Modifier.padding(pad).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -313,7 +316,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
 
             // ---------------- English date
             InfoCard {
-                Text(stringResource(R.string.english_date), style = MaterialTheme.typography.titleSmall, color = app.pirannaal.ui.theme.LocalWorld.current.muted)
+                Text(stringResource(if (settings.malayalam) R.string.english_date else R.string.date_plain), style = MaterialTheme.typography.titleSmall, color = app.pirannaal.ui.theme.LocalWorld.current.muted)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalButton(
@@ -322,7 +325,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
                     ) {
                         Text(
                             when {
-                                day == null || month == null -> stringResource(R.string.add_date)
+                                day == null || month == null -> stringResource(if (settings.malayalam) R.string.add_date else R.string.add_date_plain)
                                 year == null -> labels.dayMonth(LocalDate.of(2000, month!!, day!!)) + SEP + stringResource(R.string.year_unknown)
                                 else -> labels.dateMedium(LocalDate.of(year!!, month!!, day!!))
                             }
@@ -341,8 +344,8 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
                 }
             }
 
-            // ---------------- Pirannaal
-            InfoCard {
+            // ---------------- Pirannaal (only with the Malayalam calendar on; a pirannaal saved before is kept, unseen)
+            if (settings.malayalam) InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleable(pirOn, role = Role.Switch) { pirOn = it }) {
                     StarDiamond(14.dp)
                     Spacer(Modifier.width(10.dp))

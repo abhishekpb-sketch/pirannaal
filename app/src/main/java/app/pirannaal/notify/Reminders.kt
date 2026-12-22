@@ -2,6 +2,9 @@ package app.pirannaal.notify
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.Notification
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -20,6 +23,7 @@ import app.pirannaal.domain.OccType
 import app.pirannaal.domain.Occurrence
 import app.pirannaal.io.Reach
 import app.pirannaal.ui.Labels
+import app.pirannaal.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -167,6 +171,7 @@ class ReminderReceiver : BroadcastReceiver() {
             } else {
                 try {
                     ReminderScheduler.deliver(context, LocalDate.now())
+                    Widgets.refresh(context)
                 } finally {
                     // Always re-arm, even if posting failed, or the daily chain stops.
                     ReminderScheduler.schedule(context)
@@ -180,12 +185,15 @@ class ReminderReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         ReminderScheduler.schedule(context)
+        // A new day or a new clock: the widget's counts and its midnight alarm follow.
+        Widgets.refresh(context)
     }
 }
 
 object Notifier {
     const val CHANNEL_SOUND = "reminders"
     const val CHANNEL_SILENT = "reminders_silent"
+    const val CHANNEL_ALARM = "reminders_alarm"
     private const val GROUP = "app.pirannaal.REMINDERS"
 
     fun createChannels(context: Context) {
@@ -197,6 +205,25 @@ object Notifier {
             NotificationChannel(CHANNEL_SILENT, context.getString(R.string.channel_reminders_silent), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { setSound(null, null) }
         )
+        if (PirannaalApp.from(context).settings.value.alarmOnDay) createAlarmChannel(context)
+    }
+
+    /**
+     * The on-the-day alarm: the phone's alarm sound on the alarm volume, with a long vibration. Made only once
+     * someone chooses it, so the app's notification settings list no category they never asked for.
+     */
+    fun createAlarmChannel(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL_ALARM) != null) return
+        val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ALARM, context.getString(R.string.channel_alarm), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.alarm_on_day_sub)
+                setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 700, 500, 700, 500, 700)
+            }
+        )
     }
 
     fun canPost(context: Context): Boolean =
@@ -207,45 +234,20 @@ object Notifier {
     @android.annotation.SuppressLint("MissingPermission")
     fun post(context: Context, occ: List<Occurrence>, today: LocalDate, eveMinutes: Int? = null) {
         if (occ.isEmpty() || !canPost(context)) return
-        val app = PirannaalApp.from(context)
-        val channel = if (app.settings.value.notificationSound) CHANNEL_SOUND else CHANNEL_SILENT
+        val s = PirannaalApp.from(context).settings.value
+        val channel = if (s.notificationSound) CHANNEL_SOUND else CHANNEL_SILENT
         val nm = NotificationManagerCompat.from(context)
-        val labels = Labels(context, app.settings.value)
-        for (o in occ) {
-            val days = ChronoUnit.DAYS.between(today, o.date).toInt()
-            // Night before: "At midnight: Meera turns 25" / "In 1 hour · Saturday, 20 December 2026".
-            val title = if (eveMinutes != null) "${labels.text(R.string.at_midnight)}: ${labels.title(o)}" else "${labels.whenShort(days)}: ${labels.title(o)}"
-            val text = if (eveMinutes != null) "${labels.inTime(eveMinutes)} · ${labels.notificationText(o)}" else labels.notificationText(o)
-            val open = PendingIntent.getActivity(
-                context, o.key.hashCode(),
-                Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_EVENT_ID, o.event.id)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            val b = NotificationCompat.Builder(context, channel)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setColor(o.event.color)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                .setGroup(GROUP)
-                .setCategory(NotificationCompat.CATEGORY_EVENT)
-            // One tap from the reminder to wishing them.
-            o.event.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                Reach.whatsAppIntent(context, phone)?.let { wa ->
-                    b.addAction(0, context.getString(R.string.whatsapp), PendingIntent.getActivity(context, o.key.hashCode() + 1, wa, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-                }
-                b.addAction(0, context.getString(R.string.call), PendingIntent.getActivity(context, o.key.hashCode() + 2, Reach.callIntent(phone), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            }
-            val n = b.build()
-            nm.notify(o.key.hashCode(), n)
-        }
-        if (occ.size > 1) {
+        val labels = Labels(context, s)
+        // With the alarm chosen, a reminder for the day itself rings on its own, outside the group, so a quieter
+        // summary never stands in for it. The night-before and days-before reminders stay as they are.
+        val (alarms, rest) = occ.partition { s.alarmOnDay && eveMinutes == null && it.date == today }
+        if (alarms.isNotEmpty()) createAlarmChannel(context)
+        for (o in alarms) nm.notify(o.key.hashCode(), build(context, o, today, eveMinutes, labels, CHANNEL_ALARM, alarm = true))
+        for (o in rest) nm.notify(o.key.hashCode(), build(context, o, today, eveMinutes, labels, channel, alarm = false))
+        if (rest.size > 1) {
             val summary = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.n_reminders, occ.size))
+                .setContentTitle(context.getString(R.string.n_reminders, rest.size))
                 .setGroup(GROUP)
                 .setGroupSummary(true)
                 .setAutoCancel(true)
@@ -254,17 +256,56 @@ object Notifier {
         }
     }
 
+    private fun build(context: Context, o: Occurrence, today: LocalDate, eveMinutes: Int?, labels: Labels, channel: String, alarm: Boolean): Notification {
+        val days = ChronoUnit.DAYS.between(today, o.date).toInt()
+        // Night before: "At midnight: Meera turns 25" / "In 1 hour · Saturday, 20 December 2026".
+        val title = if (eveMinutes != null) "${labels.text(R.string.at_midnight)}: ${labels.title(o)}" else "${labels.whenShort(days)}: ${labels.title(o)}"
+        val text = if (eveMinutes != null) "${labels.inTime(eveMinutes)} · ${labels.notificationText(o)}" else labels.notificationText(o)
+        val open = PendingIntent.getActivity(
+            context, o.key.hashCode(),
+            Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_EVENT_ID, o.event.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val b = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(o.event.color)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+        if (alarm) b.setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
+        else b.setGroup(GROUP).setCategory(NotificationCompat.CATEGORY_EVENT)
+        // One tap from the reminder to wishing them.
+        o.event.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+            Reach.whatsAppIntent(context, phone)?.let { wa ->
+                b.addAction(0, context.getString(R.string.whatsapp), PendingIntent.getActivity(context, o.key.hashCode() + 1, wa, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            }
+            b.addAction(0, context.getString(R.string.call), PendingIntent.getActivity(context, o.key.hashCode() + 2, Reach.callIntent(phone), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+        // The alarm keeps sounding until the notification is opened, swiped away or the shade is pulled down.
+        return b.build().apply { if (alarm) flags = flags or Notification.FLAG_INSISTENT }
+    }
+
+    /** A test notification, or with the alarm chosen, a test of the alarm itself, so it can be heard before the day. */
     @android.annotation.SuppressLint("MissingPermission")
     fun test(context: Context) {
         if (!canPost(context)) return
-        val app = PirannaalApp.from(context)
-        val channel = if (app.settings.value.notificationSound) CHANNEL_SOUND else CHANNEL_SILENT
-        val n = NotificationCompat.Builder(context, channel)
+        val s = PirannaalApp.from(context).settings.value
+        if (s.alarmOnDay) createAlarmChannel(context)
+        val channel = when {
+            s.alarmOnDay -> CHANNEL_ALARM
+            s.notificationSound -> CHANNEL_SOUND
+            else -> CHANNEL_SILENT
+        }
+        val b = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.test_notification_title))
-            .setContentText(context.getString(R.string.test_notification_text))
+            .setContentText(context.getString(if (s.malayalam) R.string.test_notification_text else R.string.test_notification_text_plain))
             .setAutoCancel(true)
-            .build()
+        if (s.alarmOnDay) b.setCategory(NotificationCompat.CATEGORY_ALARM)
+        val n = b.build().apply { if (s.alarmOnDay) flags = flags or Notification.FLAG_INSISTENT }
         NotificationManagerCompat.from(context).notify(99, n)
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lit plate inside the widget, concentric with its 24dp corners (24 − 8dp padding). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_plate" />
+    <corners android:radius="16dp" />
+</shape>

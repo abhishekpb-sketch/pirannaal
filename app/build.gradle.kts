@@ -22,9 +22,9 @@ android {
         applicationId = "app.pirannaal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         // -Pvname=x.y.z overrides the name (used to test the update prompt)
-        versionName = (project.findProperty("vname") as String?) ?: "1.4.0"
+        versionName = (project.findProperty("vname") as String?) ?: "1.5.0"
     }
 
     signingConfigs {

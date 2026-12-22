@@ -162,7 +162,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                         Text(stringResource(R.string.import_contacts_title), style = MaterialTheme.typography.titleMedium)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.import_contacts_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (s.malayalam) R.string.import_contacts_body else R.string.import_contacts_body_plain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     FilledTonalButton(enabled = !loading, onClick = {
                         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) loadContacts()
@@ -176,7 +176,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                         Text(stringResource(R.string.import_file_title), style = MaterialTheme.typography.titleMedium)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.import_file_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(if (s.malayalam) R.string.import_file_body else R.string.import_file_body_plain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     FilledTonalButton(onClick = { openFile.launch(arrayOf("application/json", "text/*", "text/csv", "text/comma-separated-values", "application/octet-stream")) }) {
                         Text(stringResource(R.string.choose_file))
@@ -269,7 +269,7 @@ fun SyncScreen(vm: MainViewModel, nav: Nav) {
     Scaffold(topBar = { BackTopBar(stringResource(R.string.menu_sync), onBack = { nav.back() }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(stringResource(R.string.sync_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (s.malayalam) R.string.sync_body else R.string.sync_body_plain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!granted) item {
                 Button(onClick = { perm.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)) }) { Text(stringResource(R.string.allow_calendar)) }

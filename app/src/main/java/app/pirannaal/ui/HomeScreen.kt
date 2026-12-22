@@ -38,6 +38,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -141,6 +142,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.LineBreak
@@ -152,6 +156,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -178,6 +183,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.sign
+import androidx.compose.ui.composed
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import kotlin.math.abs
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.animateContentSize
 import java.time.format.TextStyle as JTextStyle
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
@@ -363,12 +375,16 @@ private fun HomeScreen(vm: MainViewModel, nav: Nav, add: Transition<Boolean>, ac
             }
         },
     ) { pad ->
+        // Whether the Calendar tab is what is on screen: home on top, the tab chosen and at rest.
+        val calendarShown = remember(tabs) { { active() && tabs.currentPage == Tab.CALENDAR.ordinal && !tabs.isScrollInProgress } }
+        CompositionLocalProvider(LocalCalendarShown provides calendarShown) {
         HorizontalPager(tabs, Modifier.padding(pad).fillMaxSize(), beyondViewportPageCount = if (warm) 2 else 0, key = { it }) { page ->
             when (Tab.entries[page]) {
                 Tab.CALENDAR -> CalendarTab(vm, nav, events, calc, settings, today, labels, onMenu, onSearch = { scope.launch { tabs.animateScrollToPage(Tab.UPCOMING.ordinal) } }) { printYear = it }
                 Tab.UPCOMING -> UpcomingTab(vm, nav, upcoming, events, calc, settings, today, labels, onMenu)
                 Tab.PEOPLE -> PeopleTab(vm, nav, settings, labels, onMenu)
             }
+        }
         }
     }
     // One add button for every tab, in the top bar's action row: each tab header leaves its place free.
@@ -387,7 +403,7 @@ private fun HomeScreen(vm: MainViewModel, nav: Nav, add: Transition<Boolean>, ac
             options = listOf(
                 stringResource(R.string.export_json) to stringResource(R.string.export_json_sub),
                 stringResource(R.string.export_csv) to stringResource(R.string.export_csv_sub),
-                stringResource(R.string.export_ics) to stringResource(R.string.export_ics_sub),
+                stringResource(R.string.export_ics) to stringResource(if (settings.malayalam) R.string.export_ics_sub else R.string.export_ics_sub_plain),
             ),
         ) { i ->
             dialog = null
@@ -669,7 +685,7 @@ private fun CalendarTab(
     SideEffect { onYearShown(yearForPrint) }
 
     val span by produceState<String?>(null, shown, calc, yearMode, yearShown) {
-        value = withContext(Dispatchers.Default) {
+        value = if (!calc.settings.malayalam) null else withContext(Dispatchers.Default) {
             try {
                 val e = calc.engine
                 val mode = calc.settings.rules.sunrise
@@ -693,7 +709,7 @@ private fun CalendarTab(
     Column(Modifier.fillMaxSize()) {
         TabHeader(
             title = if (yearMode) yearShown.toString() else "${labels.monthName(shown.monthValue)} ${shown.year}",
-            subtitle = span ?: " ",
+            subtitle = if (settings.malayalam) span ?: " " else null,
             onMenu = onMenu,
             titleClick = { if (yearMode) yearMode = false else { yearShown = shown.year; yearMode = true } },
             titleExpanded = yearMode,
@@ -745,6 +761,13 @@ private fun CalendarTab(
                     scope.launch { pager.scrollToPage(monthIndex(ym)) }
                 }
             } else {
+                // Back from the year view, the month is built over three frames while it is still invisible (its
+                // fade starts late): first nothing heavy, then the month shown, then its neighbours and the list
+                // beneath, so the switch never stalls on one long frame. On first launch it is all built at once.
+                val returning = remember { warm }
+                val stage by produceState(if (returning) 0 else 2) {
+                    if (value < 2) { withFrameNanos { }; value = 1; withFrameNanos { }; value = 2 }
+                }
                 // The weekday names stay with the month header; the grid and list scroll beneath them and fade
                 // out under that edge instead of being cut by it.
                 val scroll = rememberScrollState()
@@ -765,16 +788,18 @@ private fun CalendarTab(
                         val cellW = (maxWidth - 16.dp) / 7
                         val fontScale = LocalDensity.current.fontScale
                         // Only the numeral grows with the text size (the star line is fitted to the cell), so rows grow by less.
-                        val cellH = maxOf(cellW * 1.08f, 62.dp * (1f + (fontScale.coerceIn(1f, 1.4f) - 1f) * 0.35f))
+                        // Without the Malayalam calendar there is no line under the numeral, so the rows are shorter.
+                        val grow = 1f + (fontScale.coerceIn(1f, 1.4f) - 1f) * 0.35f
+                        val cellH = if (settings.malayalam) maxOf(cellW * 1.08f, 62.dp * grow) else maxOf(cellW, 54.dp * grow)
                         val lead = Math.floorMod(shown.atDay(1).dayOfWeek.value - settings.weekStart.value, 7)
                         val weeks = (lead + shown.lengthOfMonth() + 6) / 7
                         val lanes = monthLaneRows(shownDays, lead).size
                         val gridH by animateDpAsState(cellH * weeks + MonthLane * lanes + 8.dp, tween(240), label = "gridH")
-                        HorizontalPager(pager, Modifier.fillMaxWidth().height(gridH), beyondViewportPageCount = if (warm) 1 else 0, key = { it }, verticalAlignment = Alignment.Top) { page ->
-                            MonthGrid(vm, monthAt(page), events, calc, settings, today, labels, cellW, cellH) { daySheet = it }
+                        HorizontalPager(pager, Modifier.fillMaxWidth().height(gridH), beyondViewportPageCount = if (warm && stage == 2) 1 else 0, key = { it }, verticalAlignment = Alignment.Top) { page ->
+                            if (stage >= 1) MonthGrid(vm, monthAt(page), events, calc, settings, today, labels, cellW, cellH) { daySheet = it }
                         }
                     }
-                    MonthList(vm, nav, shown, events, calc, settings, today, labels)
+                    if (stage == 2) MonthList(vm, nav, shown, events, calc, settings, today, labels)
                     Spacer(Modifier.height(24.dp))
                 }
                 }
@@ -789,6 +814,9 @@ private fun CalendarTab(
  * of the day it begins, with the week above kept clear of it.
  */
 private val MonthLane = 8.dp
+
+/** Widths of day-label parts already measured (see MonthGrid); read and written only while composing. */
+private val LabelPartWidths = HashMap<String, Int>()
 
 /** The weeks (rows) of a month grid in which a Malayalam month begins. */
 private fun monthLaneRows(days: List<DayInfo>?, lead: Int): Set<Int> =
@@ -825,9 +853,17 @@ private fun MonthGrid(
     val labelSize = remember(texts, cellW, density) {
         // These corner labels are kept at a fixed physical size (not font-scaled) so they always fit;
         // the day sheet repeats them at readable size.
-        val avail = with(density) { (cellW - 6.dp).toPx() }
+        val avail = with(density) { (cellW - 6.dp).toPx() } - 1f // a pixel spare: parts are measured apart
         val fs = density.fontScale
-        fun width(t: String, size: Float) = measurer.measure(t, TextStyle(fontFamily = AnekCondensed, fontSize = (size / fs).sp), softWrap = false).size.width
+        // A label is "day star": its two parts are measured once and remembered, so a new month costs no
+        // measuring once its stars have been seen (it used to measure all 30 labels while the month slid in).
+        fun part(t: String, size: Float) = LabelPartWidths.getOrPut("$t|$size|${density.density}|$fs") {
+            measurer.measure(t, TextStyle(fontFamily = AnekCondensed, fontSize = (size / fs).sp), softWrap = false).size.width
+        }
+        fun width(t: String, size: Float): Int {
+            val cut = t.indexOf(' ')
+            return if (cut < 0) part(t, size) else part(t.substring(0, cut + 1), size) + part(t.substring(cut + 1), size)
+        }
         val top = 11f
         val widest = texts.maxOfOrNull { width(it, top) } ?: 0
         var size = top
@@ -869,7 +905,8 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
     val w = LocalWorld.current
     val occ = info?.occ.orEmpty()
     val initials = occ.map { it.event.initial }.distinct()
-    val star = occ.any { it.type == OccType.PIRANNAAL }
+    val marked = occ.isNotEmpty()
+    val gone = isPast && !isToday
     val names = occ.map { it.event.name }.distinct().joinToString(", ")
     val monthStart = info?.malMonthStart
     Box(Modifier.fillMaxSize()) {
@@ -880,13 +917,23 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                // Today is a full inversion: an ink disc with the numeral cut out in the ground's colour.
-                if (isToday) Box(Modifier.matchParentSize().clip(CircleShape).background(w.ink))
+                // Someone's day is the colour on the grid, as in the year view: a solid mark in the colourway (a disc
+                // for a date, a rounded square for a pirannaal), graphite once it has passed. Today is the ink disc;
+                // when it is also someone's day, an ink ring round their mark.
+                if (marked || isToday) Canvas(Modifier.matchParentSize()) {
+                    val r = size.minDimension / 2f
+                    if (marked) YearMark(occ.any { it.type != OccType.PIRANNAAL }, r * (if (isToday) 0.74f else 1f), if (gone) w.tileHigh else w.accent)
+                    if (isToday) {
+                        if (marked) drawCircle(w.ink, r * 0.94f, style = Stroke(r * 0.12f)) else drawCircle(w.ink, r)
+                    }
+                }
                 Text(
                     date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, letterSpacing = (-0.4).sp),
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = if (marked && isToday) 15.sp else 19.sp, letterSpacing = (-0.4).sp),
+                    fontWeight = if (marked) FontWeight.Bold else FontWeight.SemiBold,
                     color = when {
+                        marked && gone -> w.muted
+                        marked -> onAccent(w.accent)
                         isToday -> w.ground
                         isPast -> w.faint
                         else -> w.ink
@@ -900,11 +947,11 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
                     modifier = Modifier.fillMaxWidth(),
                     style = TextStyle(
                         fontFamily = AnekCondensed, textAlign = TextAlign.Center, fontSize = labelSize,
+                        // The first day of a Malayalam month is found by weight alone: the colour is for people's days.
                         fontWeight = if (monthStart != null || isToday) FontWeight.SemiBold else FontWeight.Normal,
                         color = when {
                             isToday -> w.ink
                             isPast -> w.faint
-                            monthStart != null -> w.accent
                             else -> w.muted
                         },
                     ),
@@ -916,7 +963,7 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
             // On the numeral's top-right shoulder, but drawn outside the cell's rounded clip and kept inside the
             // cell, so a wide letter or a pair is never cut off on a narrow phone. The cell reads the names aloud.
             InitialMark(
-                initials, star, isPast && !isToday,
+                initials, gone,
                 Modifier.clearAndSetSemantics {}.layout { m, c ->
                     val p = m.measure(Constraints())
                     layout(c.maxWidth, p.height) {
@@ -928,12 +975,13 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
         }
         if (monthStart != null) {
             // The Malayalam month begins on this day: its name sits in its week's strip, just over the numeral
-            // (over today's disc or a name's initial, when there is one, rather than across it). A long name may
-            // run past the cell's edges into the empty strip.
-            val clearOfMark = isToday || initials.isNotEmpty()
+            // (over today's disc or someone's mark, when there is one, rather than across it), in grey, so it
+            // guides without competing with the days that are someone's. A long name may run past the cell's
+            // edges into the empty strip.
+            val clearOfMark = isToday || marked
             Text(
                 labels.short(Malayalam.months, monthStart, settings.nameStyle).uppercase(labels.locale),
-                style = TextStyle(fontFamily = AnekCondensed, fontWeight = FontWeight.Bold, fontSize = labelSize * 0.92f, letterSpacing = 0.4.sp, color = w.accent),
+                style = TextStyle(fontFamily = AnekCondensed, fontWeight = FontWeight.Bold, fontSize = labelSize * 0.92f, letterSpacing = 0.4.sp, color = if (gone) w.faint else w.muted),
                 modifier = Modifier.align(Alignment.TopCenter).offset(y = if (clearOfMark) lane - 5.dp else lane + 5.dp).wrapContentWidth(unbounded = true),
                 maxLines = 1, softWrap = false,
             )
@@ -942,17 +990,17 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
 }
 
 /**
- * Whose day it is: their initial on the day's numeral. Ink for a birthday or anniversary, the colourway for
- * a pirannaal, grey once it has passed. Two people show both initials; more show the first and a plus.
+ * Whose day it is: their initial on the shoulder of the day's mark, in ink (graphite once the day has passed).
+ * Two people show both initials; more show the first and a plus.
  */
 @Composable
-private fun InitialMark(initials: List<String>, star: Boolean, past: Boolean, modifier: Modifier = Modifier) {
+private fun InitialMark(initials: List<String>, past: Boolean, modifier: Modifier = Modifier) {
     val w = LocalWorld.current
-    val fill = when { past -> w.tileHigh; star -> w.accent; else -> w.ink }
+    val fill = if (past) w.tileHigh else w.ink
     val text = if (initials.size <= 2) initials.joinToString("") else initials.first() + "+"
     // A fixed physical size, like the corner labels: the day sheet repeats the names at reading size.
     val size = with(LocalDensity.current) { 10.dp.toSp() }
-    // A ring in the ground's colour cuts the mark out of whatever it overlaps (today's disc, the numeral).
+    // A ring in the ground's colour cuts the mark out of whatever it overlaps (the day's mark, today's disc).
     Box(modifier.clip(CircleShape).background(w.ground).padding(1.5.dp)) {
         Box(
             Modifier.heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(fill).padding(horizontal = 3.dp),
@@ -979,7 +1027,7 @@ private fun MonthList(
     }
     val list = if (isCurrent) upcoming else monthOcc
     when {
-        events.isEmpty() -> EmptyHint(nav, Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+        events.isEmpty() -> EmptyHint(nav, settings.malayalam, Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
         list == null -> Box(Modifier.fillMaxWidth().height(48.dp))
         // This month answers "who's next": the next celebration lit, the two after it as a pair, then a few rows.
         isCurrent -> if (list.isNotEmpty()) {
@@ -1006,7 +1054,11 @@ private fun MonthList(
 @Composable
 private fun Rows(list: List<Occurrence>, today: LocalDate, labels: Labels, settings: Settings, nav: Nav, modifier: Modifier = Modifier) {
     val w = LocalWorld.current
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(w.tile).padding(horizontal = 16.dp, vertical = 2.dp)) {
+    // A tile that loses or gains a row (a search narrowing the list) eases to its new height.
+    Column(
+        modifier.fillMaxWidth().animateContentSize(tween(220, easing = Motion.Emphasized)).clip(RoundedCornerShape(24.dp)).background(w.tile)
+            .padding(horizontal = 16.dp, vertical = 2.dp),
+    ) {
         CompositionLocalProvider(LocalSurface provides w.tile) { list.forEachIndexed { i, o ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(w.ground))
             OccurrenceLine(o, today, labels, settings) { nav.event(o.event.id) }
@@ -1024,7 +1076,11 @@ private fun Rows(list: List<Occurrence>, today: LocalDate, labels: Labels, setti
 private fun Spotlight(items: List<Occurrence>, stacked: Boolean, today: LocalDate, labels: Labels, nav: Nav, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val first = items.first()
-        SpotTile(first, today, labels, lit = true, Modifier.fillMaxWidth()) { nav.event(first.event.id) }
+        Box(Modifier.fillMaxWidth()) {
+            SpotTile(first, today, labels, lit = true, Modifier.fillMaxWidth()) { nav.event(first.event.id) }
+            // On someone's day, a burst of confetti out of their tile, once that day (Confetti.kt).
+            if (first.date == today) DayConfetti(today, Modifier.matchParentSize())
+        }
         val side = items.drop(1)
         if (side.size == 2 && !stacked) {
             // A pair shares one height (the taller's); a shorter title leaves its room below the date.
@@ -1138,6 +1194,14 @@ private fun YearOverview(
     val data by produceState(remember(year, events, calc) { vm.cachedYear(year, events, calc) } ?: emptyMap(), year, events, calc) {
         value = vm.yearOccurrences(year, events, calc)
     }
+    // Fixed (not font-scaled) sizes: this is an overview; the month view carries the readable sizes.
+    val numSize = with(LocalDensity.current) { 10.5.dp.toSp() }
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val family = MaterialTheme.typography.bodyMedium.fontFamily
+    val numerals = remember(measurer, numSize, family) { Numerals(measurer, numSize, family) }
+    // Built over two frames while the view is still invisible (its fade starts late), so opening it never
+    // stalls on one long frame.
+    val built by produceState(6) { withFrameNanos { }; value = 12 }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = if (maxWidth > 600.dp) 4 else 3
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 12.dp)) {
@@ -1145,77 +1209,78 @@ private fun YearOverview(
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     for (m in rowStart until rowStart + cols) {
                         Box(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-                            if (m <= 12) MiniMonth(YearMonth.of(year, m), data, settings, today, labels) { onMonth(YearMonth.of(year, m)) }
+                            if (m <= built) MiniMonth(YearMonth.of(year, m), data, settings, today, labels, numerals) { onMonth(YearMonth.of(year, m)) }
                         }
                     }
                 }
             }
-            Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 96.dp), verticalAlignment = Alignment.CenterVertically) {
-                YearLegendMark(byDate = true)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.legend_date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(20.dp))
-                YearLegendMark(byDate = false)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.legend_pirannaal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // With the Malayalam calendar off every mark is a date's disc, and there is nothing to tell apart.
+            if (built == 12) {
+                if (settings.malayalam) Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 96.dp), verticalAlignment = Alignment.CenterVertically) {
+                    YearLegendMark(byDate = true)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.legend_date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(20.dp))
+                    YearLegendMark(byDate = false)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.legend_pirannaal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else Spacer(Modifier.height(96.dp))
             }
         }
     }
 }
 
+/**
+ * The day numbers of the year overview, laid out once for the whole year and drawn straight onto each month's
+ * canvas: twelve months of separate number texts were the one heavy frame of switching to the year view.
+ */
+private class Numerals(private val measurer: TextMeasurer, private val size: TextUnit, private val family: androidx.compose.ui.text.font.FontFamily?) {
+    // Plain, today, marked and marked-today (bold, a little smaller inside a mark).
+    private val cache = Array(4) { arrayOfNulls<TextLayoutResult>(32) }
+    private val scale = floatArrayOf(1f, 1f, 0.86f, 0.78f)
+
+    fun get(d: Int, kind: Int): TextLayoutResult = cache[kind][d] ?: measurer.measure(
+        d.toString(),
+        // Proportional digits, drawn in a little: each number centres in its own cell, and tabular digits made
+        // neighbours run together ("1112131415").
+        TextStyle(fontFamily = family, fontSize = size * scale[kind], fontWeight = if (kind == 0) FontWeight.Normal else FontWeight.Bold, letterSpacing = (-0.4).sp),
+        softWrap = false, maxLines = 1,
+    ).also { cache[kind][d] = it }
+}
+
 @Composable
-private fun MiniMonth(ym: YearMonth, data: Map<LocalDate, List<Occurrence>>, settings: Settings, today: LocalDate, labels: Labels, onClick: () -> Unit) {
+private fun MiniMonth(ym: YearMonth, data: Map<LocalDate, List<Occurrence>>, settings: Settings, today: LocalDate, labels: Labels, numerals: Numerals, onClick: () -> Unit) {
     val w = LocalWorld.current
-    val density = LocalDensity.current
-    // Fixed (not font-scaled) sizes: this is an overview; the month view carries the readable sizes.
-    val numSize = with(density) { 10.5.dp.toSp() }
     val lead = Math.floorMod(ym.atDay(1).dayOfWeek.value - settings.weekStart.value, 7)
+    val weeks = (lead + ym.lengthOfMonth() + 6) / 7
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(4.dp)) {
         Text(
             labels.monthName(ym.monthValue), style = MaterialTheme.typography.titleMedium,
             color = if (YearMonth.from(today) == ym) w.accent else MaterialTheme.colorScheme.onSurface, maxLines = 1,
         )
         Spacer(Modifier.height(4.dp))
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val cell = maxWidth / 7
-            Column {
-                var d = 1 - lead
-                while (d <= ym.lengthOfMonth()) {
-                    Row {
-                        repeat(7) {
-                            Box(Modifier.width(cell).height(cell), contentAlignment = Alignment.Center) {
-                                if (d in 1..ym.lengthOfMonth()) {
-                                    val date = ym.atDay(d)
-                                    val occ = data[date].orEmpty()
-                                    val isToday = date == today
-                                    val marked = occ.isNotEmpty()
-                                    if (marked || isToday) Canvas(Modifier.size(cell)) {
-                                        val r = size.minDimension / 2f
-                                        if (marked) YearMark(occ.any { it.type != OccType.PIRANNAAL }, r * (if (isToday) 0.74f else 0.94f), w.accent)
-                                        // Today is the ink disc, as in the month; when it is also someone's day, an ink ring round the mark.
-                                        if (isToday) {
-                                            if (marked) drawCircle(w.ink, r * 0.96f, style = Stroke(r * 0.12f)) else drawCircle(w.ink, r * 0.94f)
-                                        }
-                                    }
-                                    Text(
-                                        d.toString(), fontSize = if (marked) numSize * (if (isToday) 0.78f else 0.86f) else numSize, maxLines = 1, softWrap = false,
-                                        fontWeight = if (isToday || marked) FontWeight.Bold else FontWeight.Normal,
-                                        // The other days step back to grey, so the marked ones are what the eye finds.
-                                        color = when {
-                                            marked -> onAccent(w.accent)
-                                            isToday -> w.ground
-                                            else -> w.muted
-                                        },
-                                        // Proportional digits, drawn in a little: each number centres in its own cell, and
-                                        // tabular digits made neighbours run together ("1112131415").
-                                        style = TextStyle(fontFamily = MaterialTheme.typography.bodyMedium.fontFamily, letterSpacing = (-0.4).sp),
-                                    )
-                                }
-                            }
-                            d++
-                        }
-                    }
+        Canvas(Modifier.fillMaxWidth().aspectRatio(7f / weeks)) {
+            val c = size.width / 7f
+            val r = c / 2f
+            for (d in 1..ym.lengthOfMonth()) {
+                val i = lead + d - 1
+                val centre = Offset((i % 7) * c + r, (i / 7) * c + r)
+                val date = ym.atDay(d)
+                val occ = data[date].orEmpty()
+                val isToday = date == today
+                val marked = occ.isNotEmpty()
+                if (marked) YearMark(occ.any { it.type != OccType.PIRANNAAL }, r * (if (isToday) 0.74f else 0.94f), w.accent, centre)
+                // Today is the ink disc, as in the month; when it is also someone's day, an ink ring round the mark.
+                if (isToday) {
+                    if (marked) drawCircle(w.ink, r * 0.96f, centre, style = Stroke(r * 0.12f)) else drawCircle(w.ink, r * 0.94f, centre)
                 }
+                val t = numerals.get(d, if (marked) (if (isToday) 3 else 2) else if (isToday) 1 else 0)
+                drawText(
+                    t,
+                    // The other days step back to grey, so the marked ones are what the eye finds.
+                    color = when { marked -> onAccent(w.accent); isToday -> w.ground; else -> w.muted },
+                    topLeft = Offset(centre.x - t.size.width / 2f, centre.y - t.size.height / 2f),
+                )
             }
         }
     }
@@ -1225,8 +1290,7 @@ private fun MiniMonth(ym: YearMonth, data: Map<LocalDate, List<Occurrence>>, set
  * A marked day in the year overview: a solid mark in the colourway, a disc for an English date and a rounded
  * square for a pirannaal (a day by the star), so every marked day is found at a glance and the two still differ.
  */
-private fun DrawScope.YearMark(byDate: Boolean, radius: Float, color: Color) {
-    val c = Offset(size.width / 2f, size.height / 2f)
+private fun DrawScope.YearMark(byDate: Boolean, radius: Float, color: Color, c: Offset = Offset(size.width / 2f, size.height / 2f)) {
     if (byDate) drawCircle(color, radius, c)
     else drawRoundRect(color, topLeft = Offset(c.x - radius, c.y - radius), size = Size(radius * 2, radius * 2), cornerRadius = CornerRadius(radius * 0.42f))
 }
@@ -1253,7 +1317,7 @@ private fun DaySheet(
         value = vm.yearOccurrences(date.year, events, calc)[date].orEmpty()
     }
     val info by produceState<List<String>?>(null, date, calc) {
-        value = withContext(Dispatchers.Default) {
+        value = if (!settings.malayalam) null else withContext(Dispatchers.Default) {
             try {
                 val e = calc.engine
                 val mode = settings.rules.sunrise
@@ -1298,14 +1362,9 @@ private fun DaySheet(
 /** One celebration: badge, title, detail, and how far away. Past ones are dimmed, never hidden. */
 @Composable
 fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Settings, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val w = LocalWorld.current
     val days = ChronoUnit.DAYS.between(today, o.date).toInt()
     val past = days < 0
-    // With large text the "in 141 days" column would squeeze the name and date until they are cut off,
-    // so it moves under them and the row becomes a single column.
-    val narrow = LocalDensity.current.fontScale > 1.15f
-    val whenText = labels.relative(days)
-    val whenColor = if (days in 0..7) w.accent else MaterialTheme.colorScheme.onSurfaceVariant
+    val large = LocalDensity.current.fontScale > 1.15f
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
             .padding(vertical = 10.dp).alpha(if (past) 0.55f else 1f),
@@ -1316,11 +1375,10 @@ fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Se
         Column(Modifier.weight(1f)) {
             Text(
                 labels.title(o), style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-                maxLines = if (narrow) 3 else 2, overflow = TextOverflow.Ellipsis,
+                maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis,
             )
             // Each detail line stays whole on its own row (star · Malayalam date / English date).
             DetailLines(labels.subtitleParts(o))
-            if (narrow) Text(whenText, style = MaterialTheme.typography.labelLarge, color = whenColor, modifier = Modifier.padding(top = 2.dp))
             if (o.pirannaal?.isCloseCall == true) {
                 Text(
                     stringResource(R.string.close_call_chip).uppercase(), style = MaterialTheme.typography.labelSmall,
@@ -1329,9 +1387,9 @@ fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Se
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
-            if (!narrow) Text(whenText, style = MaterialTheme.typography.labelLarge, color = whenColor, textAlign = TextAlign.End)
+            DaysCount(days, labels)
             val e = o.event
             if (o.type == OccType.DATE && e.day != null && e.month != null) {
                 val signs = buildString {
@@ -1340,6 +1398,33 @@ fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Se
                 }
                 if (signs.isNotEmpty()) Text(signs, fontSize = 16.sp)
             }
+        }
+    }
+}
+
+/**
+ * How far away, as a narrow column: the number over its unit ("66" / "days"), as the home tiles count, so the
+ * name beside it keeps the row's width. "Today" stands alone. Within a week the number takes the accent;
+ * otherwise it stays grey, a step behind the name. Read aloud as one phrase ("in 66 days").
+ */
+@Composable
+private fun DaysCount(days: Int, labels: Labels) {
+    val w = LocalWorld.current
+    val res = LocalContext.current.resources
+    val type = MaterialTheme.typography
+    val spoken = labels.relative(days)
+    Column(Modifier.clearAndSetSemantics { contentDescription = spoken }, horizontalAlignment = Alignment.End) {
+        if (days == 0) Text(spoken, style = type.titleSmall, fontWeight = FontWeight.Bold, color = w.accent, maxLines = 1)
+        else {
+            val n = abs(days)
+            Text(
+                n.toString(), style = type.titleMedium.copy(lineHeight = 20.sp), fontWeight = FontWeight.SemiBold,
+                color = if (days in 1..7) w.accent else w.muted, maxLines = 1,
+            )
+            Text(
+                res.getQuantityString(if (days < 0) R.plurals.days_ago_unit else R.plurals.days_unit, n),
+                style = type.labelSmall, color = w.muted, maxLines = 1,
+            )
         }
     }
 }
@@ -1418,14 +1503,16 @@ private fun UpcomingTab(
     settings: Settings, today: LocalDate, labels: Labels, onMenu: (String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val earlier by produceState<List<Occurrence>>(emptyList(), events, calc, today) {
+    // Null until first worked out: the list waits for it, or the line added above would land off the top
+    // (a list keeps its first row in place when something is inserted before it).
+    val earlier by produceState<List<Occurrence>?>(null, events, calc, today) {
         value = if (today.dayOfMonth == 1) emptyList() else withContext(Dispatchers.Default) {
             calc.occ.between(events, today.withDayOfMonth(1), today.minusDays(1))
         }
     }
     // Guide words: each month header names the Malayalam months it spans.
     val guide by produceState<Map<YearMonth, String>>(emptyMap(), upcoming, calc) {
-        value = withContext(Dispatchers.Default) {
+        value = if (!calc.settings.malayalam) emptyMap() else withContext(Dispatchers.Default) {
             upcoming.orEmpty().map { YearMonth.from(it.date) }.distinct().associateWith { ym ->
                 try {
                     val a = calc.engine.malayalamDate(ym.atDay(1), calc.settings.rules.sunrise)
@@ -1436,49 +1523,104 @@ private fun UpcomingTab(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        TabHeader(stringResource(R.string.tab_upcoming), null, onMenu, below = { SearchField(query, { query = it }) })
+        TabHeader(stringResource(R.string.tab_upcoming), null, onMenu, below = { SearchField(query, { query = it }, searchHint(settings)) })
         val list = upcoming
-        if (list == null) {
+        val before = earlier
+        if (list == null || before == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Column
         }
         val q = query.trim().lowercase()
-        val (shown, past, groups) = remember(list, earlier, q, labels) {
+        val (shown, past, groups) = remember(list, before, q, labels) {
             fun match(o: Occurrence) = q.isEmpty() || o.event.name.lowercase().contains(q) || o.event.notes.lowercase().contains(q) ||
                 (o.type == OccType.PIRANNAAL && labels.star(o.event.star!!).lowercase().contains(q))
             val shown = list.filter(::match)
-            Triple(shown, earlier.filter(::match), shown.groupBy { YearMonth.from(it.date) })
+            Triple(shown, before.filter(::match), shown.groupBy { YearMonth.from(it.date) })
         }
-        val showTip = !settings.placeTipDismissed && events.any { it.pirannaalOn } && q.isEmpty()
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 112.dp)) {
+        val showTip = settings.malayalam && !settings.placeTipDismissed && events.any { it.pirannaalOn } && q.isEmpty()
+        // Days already passed this month fold into one quiet line, so the screen opens on what is coming.
+        // A search opens them, so a match is never hidden.
+        var earlierOpen by rememberSaveable { mutableStateOf(false) }
+        val listState = rememberLazyListState()
+        LazyColumn(
+            Modifier.fillMaxSize().fadeUnderTop { listState.canScrollBackward },
+            state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 112.dp),
+        ) {
             if (showTip) item(key = "tip") { PlaceTip(settings, vm, nav) }
-            if (events.isEmpty()) item { EmptyHint(nav) }
-            if (shown.isEmpty() && q.isNotEmpty()) item {
-                Text(stringResource(R.string.no_results), Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (events.isEmpty()) item { EmptyHint(nav, settings.malayalam) }
+            if (shown.isEmpty() && past.isEmpty() && q.isNotEmpty()) item {
+                Text(stringResource(R.string.no_results), Modifier.padding(horizontal = 4.dp, vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (past.isNotEmpty()) {
-                item(key = "earlier") { GuideHeader(stringResource(R.string.earlier_this_month), null) }
-                items(past, key = { "p" + it.key }) { o -> OccurrenceLine(o, today, labels, settings, Modifier.animateItem()) { nav.event(o.event.id) } }
+            if (past.isNotEmpty()) item(key = "earlier") {
+                EarlierGroup(past, earlierOpen || q.isNotEmpty(), { earlierOpen = !earlierOpen }, today, labels, settings, nav, Modifier.animateItem())
             }
-            for ((ym, items) in groups) {
-                stickyHeader(key = "h$ym") { GuideHeader("${labels.monthName(ym.monthValue)} ${ym.year}", guide[ym]) }
-                items(items, key = { it.key }) { o -> OccurrenceLine(o, today, labels, settings, Modifier.animateItem()) { nav.event(o.event.id) } }
+            // Each month is one graphite tile under a small heading, as on the calendar: the months read as
+            // groups, and a heading never weighs as much as the names beneath it.
+            groups.entries.forEachIndexed { i, (ym, items) ->
+                item(key = "h$ym") {
+                    MonthHeading(ym, today, labels, guide[ym], first = i == 0 && past.isEmpty() && !showTip, Modifier.animateItem())
+                }
+                item(key = "m$ym") { Rows(items, today, labels, settings, nav, Modifier.animateItem()) }
             }
         }
     }
 }
 
+/** The ground fades in over the top edge once the list has scrolled, so rows slip under the header instead of being cut. */
+fun Modifier.fadeUnderTop(scrolled: () -> Boolean): Modifier = composed {
+    val ground = LocalWorld.current.ground
+    drawWithContent {
+        drawContent()
+        if (scrolled()) {
+            val fade = 24.dp.toPx()
+            drawRect(Brush.verticalGradient(0f to ground, 0.25f to ground, 1f to ground.copy(alpha = 0f), endY = fade), size = Size(size.width, fade))
+        }
+    }
+}
+
+/** "February 2027  Makaram – Kumbham": the month in ink with its year in grey, the Malayalam months it spans after it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GuideHeader(title: String, guide: String?) {
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
-        // The Malayalam months drop to their own line when large text leaves no room, rather than being cut.
-        FlowRow(Modifier.padding(top = 18.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LocalWorld.current.ink)
-            if (!guide.isNullOrEmpty()) {
-                Text(guide, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = LocalWorld.current.muted)
-            }
+private fun MonthHeading(ym: YearMonth, today: LocalDate, labels: Labels, guide: String?, first: Boolean, modifier: Modifier = Modifier) {
+    val w = LocalWorld.current
+    val title = remember(ym, labels, w.muted) {
+        buildAnnotatedString {
+            append(labels.monthName(ym.monthValue))
+            if (ym.year != today.year) withStyle(SpanStyle(color = w.muted)) { append(" ${ym.year}") }
         }
+    }
+    // The Malayalam months drop to their own line when large text leaves no room, rather than being cut.
+    FlowRow(
+        modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = if (first) 10.dp else 24.dp, bottom = 8.dp).semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = w.ink)
+        if (!guide.isNullOrEmpty()) Text(guide, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall, color = w.muted)
+    }
+}
+
+/**
+ * "Earlier this month · 2" with a chevron: tap to unfold the days already passed, dimmed on their own tile.
+ * TalkBack offers expand or collapse.
+ */
+@Composable
+private fun EarlierGroup(
+    past: List<Occurrence>, open: Boolean, onToggle: () -> Unit, today: LocalDate, labels: Labels, settings: Settings, nav: Nav,
+    modifier: Modifier = Modifier,
+) {
+    val w = LocalWorld.current
+    Column(modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onToggle)
+                .semantics { if (open) collapse { onToggle(); true } else expand { onToggle(); true } }
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.earlier_this_month), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = w.muted)
+            Text(past.size.toString(), style = MaterialTheme.typography.labelLarge, color = w.muted)
+            ExpandChevron(open, Modifier.padding(start = 6.dp), tint = w.muted, size = 22.dp)
+        }
+        Reveal(open) { Rows(past, today, labels, settings, nav, Modifier.padding(top = 2.dp)) }
     }
 }
 
@@ -1499,12 +1641,16 @@ private fun PlaceTip(settings: Settings, vm: MainViewModel, nav: Nav) {
     }
 }
 
+/** The search hint names stars only when there are stars to search. */
 @Composable
-private fun EmptyHint(nav: Nav, modifier: Modifier = Modifier.padding(top = 16.dp)) {
+private fun searchHint(settings: Settings) = stringResource(if (settings.malayalam) R.string.search_hint else R.string.search_hint_plain)
+
+@Composable
+private fun EmptyHint(nav: Nav, malayalam: Boolean, modifier: Modifier = Modifier.padding(top = 16.dp)) {
     Panel(modifier) {
-        Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(if (malayalam) R.string.empty_title else R.string.empty_title_plain), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.empty_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(if (malayalam) R.string.empty_body else R.string.empty_body_plain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { nav.add() }) { Text(stringResource(R.string.add_first)) }
@@ -1521,18 +1667,32 @@ private fun PeopleTab(vm: MainViewModel, nav: Nav, settings: Settings, labels: L
     val deleted by vm.deleted.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim().lowercase()
-    val list = remember(events, q) { events.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.notes.lowercase().contains(q) } }
+    val list = remember(events, q, labels) {
+        events.filter { e ->
+            q.isEmpty() || e.name.lowercase().contains(q) || e.notes.lowercase().contains(q) ||
+                (labels.malayalam && e.hasPirannaal && labels.star(e.star!!).lowercase().contains(q))
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         TabHeader(
             stringResource(R.string.tab_people),
             LocalContext.current.resources.getQuantityString(R.plurals.n_people, events.size, events.size),
-            onMenu, below = { SearchField(query, { query = it }) },
+            onMenu, below = { SearchField(query, { query = it }, searchHint(settings)) },
         )
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp)) {
-            if (events.isEmpty()) item { EmptyHint(nav) }
+        val listState = rememberLazyListState()
+        LazyColumn(
+            Modifier.fillMaxSize().fadeUnderTop { listState.canScrollBackward },
+            state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+        ) {
+            if (events.isEmpty()) item { EmptyHint(nav, settings.malayalam) }
             items(list, key = { it.id }) { e -> PersonLine(e, labels, Modifier.animateItem()) { nav.event(e.id) } }
             if (settings.showDeleted && deleted.isNotEmpty() && q.isEmpty()) {
-                item { GuideHeader(stringResource(R.string.recently_deleted), null) }
+                item {
+                    Text(
+                        stringResource(R.string.recently_deleted), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                        color = LocalWorld.current.muted, modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 4.dp).semantics { heading() },
+                    )
+                }
                 items(deleted, key = { "d${it.id}" }) { e ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f).alpha(0.55f)) { PersonLine(e, labels) { nav.event(e.id) } }
@@ -1550,13 +1710,13 @@ private fun PeopleTab(vm: MainViewModel, nav: Nav, settings: Settings, labels: L
 private fun PersonLine(e: Event, labels: Labels, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val detail = buildList {
         if (e.hasDate) add(e.fullDate?.let { labels.dateMedium(it) } ?: labels.dayMonth(LocalDate.of(2000, e.month!!, e.day!!)))
-        if (e.hasPirannaal) add(labels.starInMonth(e.star!!, e.malMonth!!))
+        if (e.hasPirannaal && labels.malayalam) add(labels.starInMonth(e.star!!, e.malMonth!!))
     }.joinToString(SEP)
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EventBadge(e.color, e.initial, e.hasPirannaal, 42.dp, photoOf = e.id)
+        EventBadge(e.color, e.initial, e.hasPirannaal && labels.malayalam, 42.dp, photoOf = e.id)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(e.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

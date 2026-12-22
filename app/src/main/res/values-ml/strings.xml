@@ -162,7 +162,6 @@
     <string name="pick_date">തീയതി</string>
     <string name="year_not_known">വർഷം അറിയില്ല</string>
 
-    <string name="sec_pirannaal">പിറന്നാൾ കണക്കുകൂട്ടൽ</string>
     <string name="location">സൂര്യോദയത്തിനുള്ള സ്ഥലം</string>
     <string name="location_sub">%1$s</string>
     <string name="sunrise_setting">സൂര്യോദയം</string>
@@ -357,4 +356,43 @@ Kotlin, kotlinx.coroutines: Apache License 2.0, © JetBrains s.r.o.\n\nസൂര
     <string name="check_updates">അപ്ഡേറ്റ് ഉണ്ടോ എന്ന് നോക്കുക</string>
     <string name="up_to_date">ഏറ്റവും പുതിയ പതിപ്പാണ് (%1$s).</string>
     <string name="update_offline">അപ്ഡേറ്റ് പരിശോധിക്കാൻ GitHub-ൽ എത്താൻ കഴിഞ്ഞില്ല.</string>
+
+    <!-- The Malayalam calendar switched off: a plain birthday calendar. -->
+    <string name="sec_malayalam">മലയാളം കലണ്ടർ</string>
+    <string name="malayalam_switch">മലയാളം കലണ്ടർ ഉപയോഗിക്കുക</string>
+    <string name="malayalam_switch_sub">മലയാള തീയതിയും നാളും പിറന്നാളും</string>
+    <string name="search_hint_plain">പേരും കുറിപ്പും തിരയുക</string>
+    <string name="empty_title_plain">ഒരു ജന്മദിനവും മറക്കരുത്</string>
+    <string name="empty_body_plain">പ്രിയപ്പെട്ടവരുടെ ജന്മദിനങ്ങളും വിവാഹ വാർഷികങ്ങളും ചേർക്കുക; ഓരോന്നിനും മുമ്പ് ഓർമ്മപ്പെടുത്തൽ ലഭിക്കും.</string>
+    <string name="export_ics_sub_plain">ജന്മദിനങ്ങളും വാർഷികങ്ങളും</string>
+    <string name="err_no_date">ഒരു തീയതി ചേർക്കുക.</string>
+    <string name="test_notification_text_plain">ഓർമ്മപ്പെടുത്തൽ ഇങ്ങനെയായിരിക്കും.</string>
+    <string name="remind_dates_plain">ജന്മദിനങ്ങളും വാർഷികങ്ങളും മറ്റ് ദിവസങ്ങളും</string>
+    <string name="import_contacts_body_plain">ഫോണിലെ കോൺടാക്റ്റുകളിൽ സേവ് ചെയ്ത ജന്മദിനങ്ങളും വാർഷികങ്ങളും കൊണ്ടുവരുന്നു.</string>
+    <string name="import_file_body_plain">ഈ ആപ്പിൽ നിന്നുള്ള ബാക്കപ്പ് (.json), അല്ലെങ്കിൽ \"name\", \"date\" കോളങ്ങളുള്ള സ്പ്രെഡ്ഷീറ്റ് (.csv). ഐച്ഛിക കോളങ്ങൾ: type, notes.</string>
+    <string name="sync_body_plain">വരും വർഷങ്ങളിലെ എല്ലാ ജന്മദിനങ്ങളും വാർഷികങ്ങളും ഫോണിലെ ഒരു കലണ്ടറിൽ (ഉദാ: Google Calendar) ചേർക്കുന്നു; വാച്ചിലും ലാപ്ടോപ്പിലും കാണാം. എന്തെങ്കിലും മാറ്റിയാൽ വീണ്ടും സിങ്ക് ചെയ്യുക. ഈ ആപ്പ് ചേർത്തവ മാത്രമേ മാറ്റുകയോ നീക്കുകയോ ചെയ്യൂ.</string>
+    <string name="date_plain">തീയതി</string>
+    <string name="add_date_plain">തീയതി ചേർക്കുക</string>
+
+    <plurals name="days_ago_unit">
+        <item quantity="one">ദിവസം മുമ്പ്</item>
+        <item quantity="other">ദിവസം മുമ്പ്</item>
+    </plurals>
+
+    <string name="channel_alarm">അന്നത്തെ അലാറം</string>
+    <string name="alarm_on_day">അന്ന് അലാറം പോലെ മുഴങ്ങുക</string>
+    <string name="alarm_on_day_sub">നോട്ടിഫിക്കേഷൻ നോക്കുന്നതുവരെ അലാറം ശബ്ദം മുഴങ്ങും</string>
+
+    <string name="widget_desc">അടുത്തത് ആരുടേത്, ഇനി എത്ര ദിവസം</string>
+    <string name="widget_empty_title">തീയതികളൊന്നുമില്ല</string>
+    <string name="widget_empty_body">ആരെയെങ്കിലും ചേർക്കാൻ തൊടുക</string>
+    <string name="widget_setting">ഹോം സ്ക്രീൻ വിജറ്റ്</string>
+    <string name="widget_setting_sub">അടുത്തത് ആരുടേത്, ഒറ്റനോട്ടത്തിൽ. ചേർക്കാൻ തൊടുക</string>
+    <string name="widget_sample_title">മീരയ്ക്ക് 25 തികയുന്നു</string>
+    <string name="widget_sample_date">ശനി, 26 ഡിസം</string>
+    <string name="widget_sample_row1">അരുണിന്റെ ജന്മദിനം</string>
+    <string name="widget_sample_row1_when">12 ദിവസം</string>
+    <string name="widget_sample_row2">അമ്മയുടെയും അച്ഛന്റെയും വിവാഹവാർഷികം</string>
+    <string name="widget_sample_row2_when">40 ദിവസം</string>
+    <string name="widget_sample_unit">ദിവസം</string>
 </resources>

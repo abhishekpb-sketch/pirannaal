@@ -36,6 +36,21 @@ class OccurrencesTest {
         assertEquals(listOf(27, 28), list.map { it.ordinal })
     }
 
+    @Test fun malayalamOffShowsOnlyEnglishDates() {
+        // With the Malayalam calendar switched off, an event keeps its star and month but only its English date
+        // is shown, reminded or exported.
+        val e = Event(
+            id = 3, name = "Both", day = 2, month = 12, year = 1996, trackDate = true,
+            star = star("Pooram"), malMonth = month("Vrischikam"), trackPirannaal = true, color = 0,
+        )
+        val from = LocalDate.of(2026, 11, 1); val to = LocalDate.of(2027, 10, 31)
+        val on = occ.between(listOf(e), from, to)
+        assertTrue(on.any { it.type == OccType.PIRANNAAL })
+        val off = Occurrences(engine, Rules(), pirannaals = false)
+        assertEquals(listOf(OccType.DATE), off.between(listOf(e), from, to).map { it.type })
+        assertEquals(listOf(OccType.DATE), off.upcoming(e, from, 5).map { it.type }.distinct())
+    }
+
     @Test fun pirannaalOccurrenceAndOrdinal() {
         // Born 2 Dec 1996 under Pooram in Vrischikam; the 2026 pirannaal is in Vrischikam 1202.
         val e = Event(

@@ -11,6 +11,13 @@ import app.pirannaal.data.SettingsStore
 import app.pirannaal.domain.Occurrences
 import app.pirannaal.notify.Notifier
 import app.pirannaal.notify.ReminderScheduler
+import app.pirannaal.widget.Widgets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
 
 class PirannaalApp : Application() {
 
@@ -38,7 +45,7 @@ class PirannaalApp : Application() {
 
     fun occurrences(): Occurrences {
         val s = settings.value
-        return Occurrences(engine(s.place), s.rules)
+        return Occurrences(engine(s.place), s.rules, s.malayalam)
     }
 
     override fun onCreate() {
@@ -47,6 +54,20 @@ class PirannaalApp : Application() {
         Thread({ engine(); db.openHelper.writableDatabase }, "warm-up").apply { priority = Thread.NORM_PRIORITY + 1 }.start()
         Notifier.createChannels(this)
         ReminderScheduler.schedule(this)
+        watchForWidget()
+    }
+
+    /**
+     * Keeps the home screen widget in step with the data: any change to the people or the settings redraws it,
+     * once things have been still for a moment (an import is one redraw, not hundreds).
+     */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    private fun watchForWidget() {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            combine(db.events().observeAll(), settings.flow) { e, s -> e to s }
+                .debounce(400)
+                .collect { Widgets.refresh(this@PirannaalApp) }
+        }
     }
 
     companion object {

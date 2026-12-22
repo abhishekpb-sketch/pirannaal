@@ -115,7 +115,7 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
 ## To do (approved by the user, 2026-12-08)
 
 - [x] Call / WhatsApp buttons on the reminder and on the person's page (done in 1.1.0; also Message on the page).
-- [ ] Home-screen widget with the next few dates (birthdays, anniversaries, pirannaals; tap opens the person).
+- [x] Home-screen widget with the next few dates (birthdays, anniversaries, pirannaals; tap opens the person; done in 1.5.0).
 - [ ] Death anniversaries by star (sraddham): a new kind, observed on the birth-star-style naal of the death in its
       Malayalam month, but when the star comes twice in the month the FIRST occurrence is taken (opposite of
       pirannaal), still with the 6-nazhika check (source: Uthara masapanchangam note). Needs its own rule in

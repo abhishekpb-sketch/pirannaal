@@ -171,7 +171,6 @@
     <string name="year_not_known">I don\'t know the year</string>
 
     <!-- Settings -->
-    <string name="sec_pirannaal">Pirannaal calculation</string>
     <string name="location">Place for sunrise</string>
     <string name="location_sub">%1$s</string>
     <string name="sunrise_setting">Sunrise</string>
@@ -372,4 +371,48 @@ Kotlin and kotlinx.coroutines: Apache License 2.0, © JetBrains s.r.o.\n\nSunris
     <string name="check_updates">Check for updates</string>
     <string name="up_to_date">You have the latest version (%1$s).</string>
     <string name="update_offline">Couldn\'t reach GitHub to check for updates.</string>
+
+    <!-- The Malayalam calendar switched off: a plain birthday calendar. -->
+    <string name="sec_malayalam">Malayalam calendar</string>
+    <string name="malayalam_switch">Use Malayalam calendar</string>
+    <string name="malayalam_switch_sub">Malayalam dates, stars and pirannaals</string>
+    <string name="search_hint_plain">Search names and notes</string>
+    <string name="empty_title_plain">Never miss a birthday</string>
+    <string name="empty_body_plain">Add the birthdays and anniversaries of the people you love, and get a reminder before each one.</string>
+    <string name="export_ics_sub_plain">Birthdays and anniversaries, for Google Calendar or Outlook</string>
+    <string name="err_no_date">Add a date.</string>
+    <string name="test_notification_text_plain">This is how a reminder will look.</string>
+    <string name="remind_dates_plain">Birthdays, anniversaries and other days</string>
+    <string name="import_contacts_body_plain">Brings in the birthdays and anniversaries saved in your phone\'s contacts.</string>
+    <string name="import_file_body_plain">A backup from this app (.json), or a spreadsheet (.csv) with at least \"name\" and \"date\" columns. Optional columns: type, notes.</string>
+    <string name="sync_body_plain">Adds every birthday and anniversary for the coming years to a calendar on your phone (for example your Google Calendar), so they also show on your watch, laptop and other calendar apps. Run it again after you change something. Only events added by this app are ever changed or removed.</string>
+    <string name="date_plain">Date</string>
+    <string name="add_date_plain">Add the date</string>
+
+    <!-- Under the number in a row of past days: "18" / "days ago". -->
+    <plurals name="days_ago_unit">
+        <item quantity="one">day ago</item>
+        <item quantity="other">days ago</item>
+    </plurals>
+
+    <!-- Alarm on the day (Settings → Notifications) -->
+    <string name="channel_alarm">Alarm on the day</string>
+    <string name="alarm_on_day">Ring like an alarm on the day</string>
+    <string name="alarm_on_day_sub">Plays your alarm sound until you look at your notifications</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_desc">Who\'s next, and how many days to go</string>
+    <string name="widget_empty_title">No dates yet</string>
+    <string name="widget_empty_body">Tap to add someone</string>
+    <string name="widget_setting">Home screen widget</string>
+    <string name="widget_setting_sub">Who\'s next, at a glance. Tap to add it</string>
+    <!-- Sample content in the widget picker's preview. -->
+    <string name="widget_sample_count" translatable="false">3</string>
+    <string name="widget_sample_title">Meera turns 25</string>
+    <string name="widget_sample_date">Saturday, 26 Dec</string>
+    <string name="widget_sample_row1">Arun\'s birthday</string>
+    <string name="widget_sample_row1_when">12 days</string>
+    <string name="widget_sample_row2">Amma &amp; Achan\'s anniversary</string>
+    <string name="widget_sample_row2_when">40 days</string>
+    <string name="widget_sample_unit">days</string>
 </resources>

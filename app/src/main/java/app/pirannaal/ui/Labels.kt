@@ -28,6 +28,8 @@ import java.util.Locale
 const val SEP = "\u00A0· "
 
 class Labels(private val ctx: Context, private val s: Settings) {
+    /** Whether the Malayalam calendar (dates, stars, pirannaals) is switched on. */
+    val malayalam: Boolean get() = s.malayalam
 
     val locale: Locale = ctx.resources.configuration.locales[0]
     private val isMl = locale.language == "ml"

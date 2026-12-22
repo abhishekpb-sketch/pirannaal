@@ -1,5 +1,7 @@
 package app.pirannaal.ui
 
+import androidx.compose.material.icons.outlined.Widgets
+import app.pirannaal.widget.Widgets as HomeWidgets
 import android.graphics.Typeface
 import android.text.Spanned
 import android.text.style.StyleSpan
@@ -56,6 +58,7 @@ import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Place
@@ -126,43 +129,13 @@ import java.time.format.TextStyle
 @Composable
 fun SettingsScreen(vm: MainViewModel, nav: Nav) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val s by vm.settings.collectAsStateWithLifecycle()
     val labels = rememberLabels(s)
     var dialog by remember { mutableStateOf<String?>(null) }
 
     Scaffold(topBar = { BackTopBar(stringResource(R.string.menu_settings), onBack = { nav.back() }) }) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
-            item { SectionTitle(stringResource(R.string.sec_pirannaal)) }
-            item { SettingItem(stringResource(R.string.location), stringResource(R.string.location_sub, s.place.name), Icons.Outlined.Place, { nav.go(Routes.LOCATION) }) }
-            item {
-                SettingItem(stringResource(R.string.sunrise_setting), labels.sunriseMode(s.rules.sunrise).cap(labels), Icons.Outlined.WbSunny, { dialog = "sunrise" })
-            }
-            item {
-                SettingItem(
-                    stringResource(R.string.star_rule), stringResource(if (s.rules.star == StarRule.SIX_NAZHIKA) R.string.rule_six else R.string.rule_tenth),
-                    Icons.Outlined.Star, { dialog = "star" },
-                )
-            }
-            item {
-                SettingItem(
-                    stringResource(R.string.twice_rule), stringResource(
-                        when (s.rules.twice) {
-                            TwiceRule.SECOND_UNLESS_SANKRANTI -> R.string.twice_kerala
-                            TwiceRule.ALWAYS_FIRST -> R.string.twice_first
-                            TwiceRule.ALWAYS_SECOND -> R.string.twice_second
-                        }
-                    ), Icons.Outlined.DateRange, { dialog = "twice" },
-                )
-            }
-            item {
-                SettingItem(
-                    stringResource(R.string.name_style), stringResource(
-                        when (s.nameStyle) { NameStyle.ENGLISH -> R.string.names_en; NameStyle.MALAYALAM -> R.string.names_ml; NameStyle.BOTH -> R.string.names_both }
-                    ), Icons.Outlined.Translate, { dialog = "names" },
-                )
-            }
-            item { SettingItem(stringResource(R.string.how_title), stringResource(R.string.how_sub), Icons.Outlined.Info, { nav.go(Routes.info("how")) }) }
-
             item { SectionTitle(stringResource(R.string.sec_calendar)) }
             item {
                 SettingItem(stringResource(R.string.week_start), s.weekStart.getDisplayName(TextStyle.FULL, labels.locale), Icons.Outlined.CalendarViewWeek, { dialog = "week" })
@@ -176,6 +149,49 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
             }
             item { SwitchItem(stringResource(R.string.show_zodiac), null, s.showZodiac, inset = true) { v -> vm.updateSettings { it.copy(showZodiac = v) } } }
             item { SwitchItem(stringResource(R.string.chinese_zodiac), null, s.showChineseZodiac, inset = true) { v -> vm.updateSettings { it.copy(showChineseZodiac = v) } } }
+            // The launcher's own dialog places it, showing the widget with the real days in it.
+            if (HomeWidgets.canPin(ctx)) item {
+                SettingItem(stringResource(R.string.widget_setting), stringResource(R.string.widget_setting_sub), Icons.Outlined.Widgets, {
+                    scope.launch { HomeWidgets.requestPin(ctx) }
+                })
+            }
+
+            item { SectionTitle(stringResource(R.string.sec_malayalam)) }
+            // The master switch: on, everything Malayalam is lit (dates and stars on the calendar, pirannaals in
+            // every list, reminder and export, and the settings beneath it, which unfold under the switch); off,
+            // the app is a plain birthday calendar.
+            item(key = "malayalam") {
+                Column {
+                    SwitchItem(stringResource(R.string.malayalam_switch), stringResource(R.string.malayalam_switch_sub), s.malayalam, Icons.Outlined.NightsStay) { v ->
+                        vm.updateSettings { it.copy(malayalam = v) }
+                    }
+                    Reveal(s.malayalam) {
+                        Column {
+                            SettingItem(stringResource(R.string.location), stringResource(R.string.location_sub, s.place.name), Icons.Outlined.Place, { nav.go(Routes.LOCATION) })
+                            SettingItem(stringResource(R.string.sunrise_setting), labels.sunriseMode(s.rules.sunrise).cap(labels), Icons.Outlined.WbSunny, { dialog = "sunrise" })
+                            SettingItem(
+                                stringResource(R.string.star_rule), stringResource(if (s.rules.star == StarRule.SIX_NAZHIKA) R.string.rule_six else R.string.rule_tenth),
+                                Icons.Outlined.Star, { dialog = "star" },
+                            )
+                            SettingItem(
+                                stringResource(R.string.twice_rule), stringResource(
+                                    when (s.rules.twice) {
+                                        TwiceRule.SECOND_UNLESS_SANKRANTI -> R.string.twice_kerala
+                                        TwiceRule.ALWAYS_FIRST -> R.string.twice_first
+                                        TwiceRule.ALWAYS_SECOND -> R.string.twice_second
+                                    }
+                                ), Icons.Outlined.DateRange, { dialog = "twice" },
+                            )
+                            SettingItem(
+                                stringResource(R.string.name_style), stringResource(
+                                    when (s.nameStyle) { NameStyle.ENGLISH -> R.string.names_en; NameStyle.MALAYALAM -> R.string.names_ml; NameStyle.BOTH -> R.string.names_both }
+                                ), Icons.Outlined.Translate, { dialog = "names" },
+                            )
+                            SettingItem(stringResource(R.string.how_title), stringResource(R.string.how_sub), Icons.Outlined.Info, { nav.go(Routes.info("how")) })
+                        }
+                    }
+                }
+            }
 
             item { SectionTitle(stringResource(R.string.sec_appearance)) }
             item {
@@ -365,9 +381,15 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
                 CheckboxRow(labels.lead(l), stringResource(R.string.night_before_at, labels.clock(24 * 60 + l)), l in s.remindLeads) { toggle(l) }
             }
             item { SectionTitle(stringResource(R.string.remind_what)) }
-            item { SwitchItem(stringResource(R.string.remind_dates), null, s.remindDates, inset = true) { v -> vm.updateSettings { it.copy(remindDates = v) } } }
-            item { SwitchItem(stringResource(R.string.remind_pirannaals), null, s.remindPirannaals, inset = true) { v -> vm.updateSettings { it.copy(remindPirannaals = v) } } }
+            item { SwitchItem(stringResource(if (s.malayalam) R.string.remind_dates else R.string.remind_dates_plain), null, s.remindDates, inset = true) { v -> vm.updateSettings { it.copy(remindDates = v) } } }
+            if (s.malayalam) item { SwitchItem(stringResource(R.string.remind_pirannaals), null, s.remindPirannaals, inset = true) { v -> vm.updateSettings { it.copy(remindPirannaals = v) } } }
             item { SwitchItem(stringResource(R.string.notification_sound), null, s.notificationSound, inset = true) { v -> vm.updateSettings { it.copy(notificationSound = v) } } }
+            item {
+                SwitchItem(stringResource(R.string.alarm_on_day), stringResource(R.string.alarm_on_day_sub), s.alarmOnDay, inset = true) { v ->
+                    vm.updateSettings { it.copy(alarmOnDay = v) }
+                    if (v) Notifier.createAlarmChannel(ctx)
+                }
+            }
             item {
                 FlowRow(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilledTonalButton(onClick = { Notifier.test(ctx) }) { Text(stringResource(R.string.send_test), maxLines = 1) }
@@ -580,7 +602,7 @@ fun TrashScreen(vm: MainViewModel, nav: Nav) {
             if (deleted.isEmpty()) item { Text(stringResource(R.string.trash_empty), Modifier.padding(vertical = 24.dp)) }
             items(deleted, key = { it.id }) { e ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    EventBadge(e.color, e.initial, e.hasPirannaal, 40.dp, photoOf = e.id)
+                    EventBadge(e.color, e.initial, e.hasPirannaal && s.malayalam, 40.dp, photoOf = e.id)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(e.name, style = MaterialTheme.typography.titleMedium)

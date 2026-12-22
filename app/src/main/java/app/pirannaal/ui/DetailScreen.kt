@@ -105,7 +105,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        EventBadge(event.color, event.initial, event.hasPirannaal, 68.dp, photoOf = event.id)
+                        EventBadge(event.color, event.initial, event.hasPirannaal && settings.malayalam, 68.dp, photoOf = event.id)
                         Spacer(Modifier.width(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(event.name, style = MaterialTheme.typography.headlineLarge, color = w.ink)
@@ -156,7 +156,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
 
             if (event.hasDate) item {
                 InfoCard(Modifier.padding(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.english_date), style = MaterialTheme.typography.titleSmall, color = LocalWorld.current.muted)
+                    Text(stringResource(if (settings.malayalam) R.string.english_date else R.string.date_plain), style = MaterialTheme.typography.titleSmall, color = LocalWorld.current.muted)
                     Spacer(Modifier.height(6.dp))
                     val dateText = event.fullDate?.let { labels.dateFull(it) } ?: labels.dayMonth(java.time.LocalDate.of(2000, event.month!!, event.day!!))
                     Text(dateText, style = MaterialTheme.typography.titleMedium)
@@ -179,7 +179,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                 }
             }
 
-            if (event.hasPirannaal) item {
+            if (event.hasPirannaal && settings.malayalam) item {
                 InfoCard(Modifier.padding(horizontal = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StarDiamond(14.dp)

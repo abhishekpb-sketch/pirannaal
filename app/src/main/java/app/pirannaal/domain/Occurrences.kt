@@ -22,8 +22,12 @@ data class Occurrence(
     val key: String get() = "${event.id}-${type.name}-$date"
 }
 
-/** Turns events into dated occurrences using the pirannaal engine and the chosen rules. */
-class Occurrences(private val engine: PirannaalEngine, private val rules: Rules) {
+/**
+ * Turns events into dated occurrences using the pirannaal engine and the chosen rules. With [pirannaals] off
+ * (the Malayalam calendar switched off), only English dates are given: no list, reminder or export shows a
+ * pirannaal, though the event keeps its month and star.
+ */
+class Occurrences(private val engine: PirannaalEngine, private val rules: Rules, private val pirannaals: Boolean = true) {
 
     private val birthMe = ConcurrentHashMap<String, Int>()
     private val pirannaalCache = ConcurrentHashMap<String, List<Pirannaal>>()
@@ -62,7 +66,7 @@ class Occurrences(private val engine: PirannaalEngine, private val rules: Rules)
                     out += Occurrence(e, d, OccType.DATE, ord)
                 }
             }
-            if (e.hasPirannaal && (e.trackPirannaal || includeOff)) {
+            if (pirannaals && e.hasPirannaal && (e.trackPirannaal || includeOff)) {
                 val bm = birthMeYear(e)
                 for (p in pirannaals(e, from, to)) {
                     val ord = bm?.let { p.month.meYear - it }?.takeIf { it > 0 }

@@ -60,12 +60,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     data class Calc(val settings: Settings, val occ: Occurrences, val engine: PirannaalEngine)
 
     val calc: StateFlow<Calc> = settings.map { s ->
-        Calc(s, Occurrences(app.engine(s.place), s.rules), app.engine(s.place))
+        Calc(s, Occurrences(app.engine(s.place), s.rules, s.malayalam), app.engine(s.place))
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, initialCalc())
 
     private fun initialCalc(): Calc {
         val s = app.settings.value
-        return Calc(s, Occurrences(app.engine(s.place), s.rules), app.engine(s.place))
+        return Calc(s, Occurrences(app.engine(s.place), s.rules, s.malayalam), app.engine(s.place))
     }
 
     /** Everything in the next 12 months (plus a little), sorted. Null while loading. */
@@ -77,7 +77,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val yearCache = HashMap<String, Map<LocalDate, List<Occurrence>>>()
 
-    private fun yearKey(year: Int, ev: List<Event>, c: Calc) = "$year/${ev.hashCode()}/${c.settings.place}/${c.settings.rules}"
+    private fun yearKey(year: Int, ev: List<Event>, c: Calc) = "$year/${ev.hashCode()}/${c.settings.place}/${c.settings.rules}/${c.settings.malayalam}"
 
     /** Already worked out, or null: lets a screen draw at once instead of filling in a frame later. */
     fun cachedYear(year: Int, ev: List<Event>, c: Calc): Map<LocalDate, List<Occurrence>>? =
@@ -104,9 +104,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<DayAstro>>?) = size > 60
     }
 
-    private fun monthKey(ym: YearMonth, c: Calc) = "$ym/${c.settings.place}/${c.settings.rules.sunrise}"
+    private fun monthKey(ym: YearMonth, c: Calc) = "$ym/${c.settings.place}/${c.settings.rules.sunrise}/${c.settings.malayalam}"
 
     private fun computeMonth(ym: YearMonth, c: Calc): List<DayAstro> {
+        // With the Malayalam calendar off, a day carries no Malayalam date or star, so none is worked out.
+        if (!c.settings.malayalam) return List(ym.lengthOfMonth()) { DayAstro(0, null, null) }
         val e = c.engine
         val mode = c.settings.rules.sunrise
         return (1..ym.lengthOfMonth()).map { d ->

@@ -14,6 +14,12 @@ enum class DatePickerStyle { WHEEL, CALENDAR, TYPING }
 enum class NameStyle { ENGLISH, MALAYALAM, BOTH }
 
 data class Settings(
+    /**
+     * The master switch for everything Malayalam: the Malayalam date and star under each day, the month marks,
+     * pirannaals (in the calendar, lists, reminders and exports) and their settings. Off, the app is a plain
+     * birthday calendar; a pirannaal saved meanwhile is kept, only hidden.
+     */
+    val malayalam: Boolean = true,
     val weekStart: DayOfWeek = DayOfWeek.SUNDAY,
     val notificationSound: Boolean = true,
     val showZodiac: Boolean = false,
@@ -33,6 +39,8 @@ data class Settings(
     val remindAt: Int = 9 * 60,
     val remindDates: Boolean = true,
     val remindPirannaals: Boolean = true,
+    /** On the day itself, the reminder rings with the alarm sound until it is seen (off unless chosen). */
+    val alarmOnDay: Boolean = false,
     val calendarId: Long = -1,
 ) {
     companion object {
@@ -41,7 +49,7 @@ data class Settings(
 }
 
 /** Settings in SharedPreferences, exposed as a StateFlow. */
-class SettingsStore(context: Context) {
+class SettingsStore(private val context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _flow = MutableStateFlow(read())
     val flow: StateFlow<Settings> = _flow.asStateFlow()
@@ -57,6 +65,7 @@ class SettingsStore(context: Context) {
         val d = Settings()
         val p = prefs
         return Settings(
+            malayalam = if (p.contains("malayalam")) p.getBoolean("malayalam", true) else firstMalayalam(),
             weekStart = enumOr(p.getString("weekStart", null), d.weekStart),
             notificationSound = p.getBoolean("notificationSound", d.notificationSound),
             showZodiac = p.getBoolean("showZodiac", d.showZodiac),
@@ -84,12 +93,14 @@ class SettingsStore(context: Context) {
             remindAt = p.getInt("remindAt", d.remindAt),
             remindDates = p.getBoolean("remindDates", d.remindDates),
             remindPirannaals = p.getBoolean("remindPirannaals", d.remindPirannaals),
+            alarmOnDay = p.getBoolean("alarmOnDay", d.alarmOnDay),
             calendarId = p.getLong("calendarId", -1),
         )
     }
 
     private fun write(s: Settings) {
         prefs.edit()
+            .putBoolean("malayalam", s.malayalam)
             .putString("weekStart", s.weekStart.name)
             .putBoolean("notificationSound", s.notificationSound)
             .putBoolean("showZodiac", s.showZodiac)
@@ -114,8 +125,23 @@ class SettingsStore(context: Context) {
             .putInt("remindAt", s.remindAt)
             .putBoolean("remindDates", s.remindDates)
             .putBoolean("remindPirannaals", s.remindPirannaals)
+            .putBoolean("alarmOnDay", s.alarmOnDay)
             .putLong("calendarId", s.calendarId)
             .apply()
+    }
+
+    /**
+     * Decided once and kept: an install that was already in use (it has settings, or it was updated rather than
+     * freshly installed) keeps everything Malayalam it had; a new one starts with it only in a Malayalam phone.
+     */
+    private fun firstMalayalam(): Boolean {
+        val used = prefs.all.isNotEmpty() || runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            info.lastUpdateTime > info.firstInstallTime
+        }.getOrDefault(false)
+        val on = used || java.util.Locale.getDefault().language == "ml"
+        prefs.edit().putBoolean("malayalam", on).apply()
+        return on
     }
 
     private inline fun <reified E : Enum<E>> enumOr(v: String?, d: E): E =
