@@ -35,9 +35,10 @@ app/src/main/assets/          nakshatra.bin, sankranti.bin — JPL DE440 tables 
 app/src/main/java/app/pirannaal/
   astro/   EphemerisTables (reads tables), SunCalc (sunrise), Malayalam (names), PirannaalEngine (the rules)
   domain/  Occurrences (events -> dated occurrences, ages, ordinals), Zodiac
-  data/    Room Event table, Settings (SharedPreferences), Places
+  data/    Room Event table, Settings (SharedPreferences), Places, Photos (people's pictures, files)
   notify/  Daily alarm -> notifications, boot receiver
-  io/      JSON backup, CSV, .ics, contacts import, phone-calendar sync, share text, print HTML
+  io/      JSON backup, CSV, .ics, contacts import, screenshot import (ShotImport/ShotReader), phone-calendar
+           sync, share text, print HTML
   ui/      Compose screens (Home = year grid + upcoming list, Detail, Edit, Settings…)
 tools/ephemeris/  generate_tables.py (regenerates the assets), parse_uthara.py (builds test fixtures)
 ```
@@ -96,6 +97,14 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
   never rebuilds it; the add form is drawn over home instead of being a destination; layers hold still content
   during motion; Detail's dates computed with the page. APK 3.5 → 3.0 MB (English + Malayalam strings only,
   Inter trimmed to Latin and symbols).
+- Photos and screenshot import (user, 2026-12-22). A person's photo is picked from the gallery only (the photo
+  picker, so no permission; WhatsApp/Instagram pictures aren't readable by other apps, and contact photos were
+  declined). Stored as files, not in the DB: `filesDir/photos/<id>.jpg` (512 px square) and `<id>_s.jpg`
+  (192 px, lists); they are not in JSON backups and are pruned when a person is deleted for good. Screenshot
+  import is for people moving from the "Birthdays" app (export is paid there; its list has no years): on-device
+  ML Kit text recognition through Play services (model fetched on first use, APK +0.4 MB), then
+  `ShotImport.parse` reads "<name>'s 1st birthday" / "on Saturday, Feb 27" rows (tested in `ShotImportTest`);
+  everything goes through the same tick-list as contacts, with people already in the app left unticked.
 - Debug builds include `DebugReceiver` (src/debug) to seed/remove demo people: never ships in release.
   OnePlus Phone Manager flags debug installs as a "risk"; release installs are not flagged.
 - Still proposals awaiting approval: today's panchangam card, milestones (Shashtipoorthi, Sathabhishekam),

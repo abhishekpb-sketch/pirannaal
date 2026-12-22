@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -82,6 +84,15 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import app.pirannaal.data.Photos
 
 /** Readable ink on a fill: white on dark fills, near-black on light ones. */
 fun inkOn(c: Color): Color = if (c.luminance() > 0.5f) Color(0xFF111113) else Color(0xFFFFFFFF)
@@ -92,19 +103,29 @@ fun inkOn(c: Color): Color = if (c.luminance() > 0.5f) Color(0xFF111113) else Co
  * small diamond at the shoulder, so the difference is a shape as well as a colour.
  */
 @Composable
-fun EventBadge(@Suppress("UNUSED_PARAMETER") color: Int, initial: String, pirannaal: Boolean, size: Dp, modifier: Modifier = Modifier) {
+fun EventBadge(
+    @Suppress("UNUSED_PARAMETER") color: Int,
+    initial: String,
+    pirannaal: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    /** The person's id, to show their photo if they have one; 0 for the initial only. */
+    photoOf: Long = 0L,
+) {
     val w = LocalWorld.current
     val style = when {
         size >= 56.dp -> MaterialTheme.typography.headlineMedium
         size >= 40.dp -> MaterialTheme.typography.titleLarge
         else -> MaterialTheme.typography.titleSmall
     }
+    val photo = rememberPhoto(photoOf, small = size < 56.dp)
     Box(modifier.size(size)) {
         Box(
             Modifier.size(size).clip(CircleShape).background(if (pirannaal) w.accent.copy(alpha = if (w.dark) 0.22f else 0.13f) else w.tileHigh),
             contentAlignment = Alignment.Center,
         ) {
-            Text(initial, color = if (pirannaal) w.accent else w.ink, style = style, fontWeight = FontWeight.Bold, maxLines = 1)
+            if (photo != null) Image(photo, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            else Text(initial, color = if (pirannaal) w.accent else w.ink, style = style, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         // The diamond overlaps the disc's shoulder; a thin cut in the colour of whatever the badge sits on
         // separates the two, so it reads as a notch, never as an outline.
@@ -113,6 +134,22 @@ fun EventBadge(@Suppress("UNUSED_PARAMETER") color: Int, initial: String, pirann
             cut = LocalSurface.current ?: w.ground,
         )
     }
+}
+
+/**
+ * A person's photo, or null while it loads or if they have none. Decoded off the main thread once and
+ * then served from memory; a changed photo has a new key, so every badge showing it picks it up.
+ */
+@Composable
+fun rememberPhoto(id: Long, small: Boolean): ImageBitmap? {
+    if (id == 0L) return null
+    val versions by Photos.ids.collectAsState()
+    val version = versions[id] ?: return null
+    val ctx = LocalContext.current
+    val key = Photos.key(id, version, small)
+    val photo = remember(key) { mutableStateOf(Photos.cached(key)) }
+    LaunchedEffect(key) { if (photo.value == null) photo.value = Photos.load(ctx, id, version, small) }
+    return photo.value
 }
 
 /**
@@ -273,32 +310,46 @@ fun SettingItem(
     subtitle: String? = null,
     icon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
+    inset: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    SettingRow(title, subtitle, icon, inset, if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier, trailing)
+}
+
+/**
+ * A setting with a switch. The whole row is one control that reads its title and state aloud; the switch
+ * only shows the state.
+ */
+@Composable
+fun SwitchItem(title: String, subtitle: String? = null, checked: Boolean, icon: ImageVector? = null, inset: Boolean = false, onChange: (Boolean) -> Unit) {
+    SettingRow(title, subtitle, icon, inset, Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange)) {
+        Switch(checked = checked, onCheckedChange = null, colors = switchColors())
+    }
+}
+
+/**
+ * [inset] keeps the icon's column empty in a list where other rows have icons, so every title starts on
+ * the same line.
+ */
+@Composable
+private fun SettingRow(title: String, subtitle: String?, icon: ImageVector?, inset: Boolean, interaction: Modifier, trailing: (@Composable () -> Unit)?) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(interaction)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Icon(icon, null, tint = LocalWorld.current.muted, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(18.dp))
-        }
+        } else if (inset) Spacer(Modifier.width(40.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing() }
-    }
-}
-
-@Composable
-fun SwitchItem(title: String, subtitle: String? = null, checked: Boolean, icon: ImageVector? = null, onChange: (Boolean) -> Unit) {
-    SettingItem(title, subtitle, icon, onClick = { onChange(!checked) }) {
-        Switch(checked = checked, onCheckedChange = onChange, colors = switchColors())
     }
 }
 
@@ -356,13 +407,14 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T,
 /** Colour swatches; the chosen one is ringed in ink. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColorSwatches(colors: List<Int>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+fun ColorSwatches(colors: List<Int>, selected: Int, names: List<String>, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val ink = LocalWorld.current.ink
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        for (c in colors) {
+        for ((i, c) in colors.withIndex()) {
             val sel = c == selected
             Box(
-                Modifier.size(48.dp).clip(CircleShape).selectable(selected = sel, role = Role.RadioButton) { onSelect(c) },
+                Modifier.size(48.dp).clip(CircleShape).selectable(selected = sel, role = Role.RadioButton) { onSelect(c) }
+                    .semantics { names.getOrNull(i)?.let { contentDescription = it } },
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(Modifier.size(44.dp)) {

@@ -1,7 +1,15 @@
 package app.pirannaal.ui
 
+import androidx.compose.material.icons.outlined.AddAPhoto
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Delete
+import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -151,6 +159,19 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
         if (!num.isNullOrBlank()) phone = num
         if (name.isBlank() && !n.isNullOrBlank()) name = n
     }
+    // A photo picked here waits in the cache (already cropped and scaled) until Save; Remove marks the saved one to go.
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoRemoved by rememberSaveable { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            app.pirannaal.data.Photos.prepare(ctx, uri)?.let { photoPath = it.path; photoRemoved = false }
+        }
+    }
+    val savedPhoto = rememberPhoto(if (photoRemoved || photoPath != null) 0L else id, small = false)
+    val pendingPhoto by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, photoPath) {
+        value = photoPath?.let { app.pirannaal.data.Photos.loadPending(it) }
+    }
     var dateDialog by remember { mutableStateOf(false) }
     var timeDialog by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -220,7 +241,9 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
                 star = st, malMonth = mm, trackPirannaal = hasPir && trackPir,
                 color = color, notes = notes.trim(), notify = notify, phone = phone.trim().ifBlank { null },
                 reminders = reminders,
-            )
+            ),
+            photo = photoPath?.let { MainViewModel.PhotoChange.Set(java.io.File(it)) }
+                ?: if (photoRemoved) MainViewModel.PhotoChange.Remove else null,
         ) { nav.back() }
     }
 
@@ -241,11 +264,18 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
             Modifier.padding(pad).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            TextField(
-                value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), shape = FieldShape, colors = fieldColors(),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PhotoSpot(
+                    pendingPhoto ?: savedPhoto,
+                    onPick = { pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    onRemove = { photoPath = null; photoRemoved = true },
+                )
+                TextField(
+                    value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) },
+                    singleLine = true, modifier = Modifier.weight(1f), shape = FieldShape, colors = fieldColors(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                )
+            }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 val kinds = listOf(EventKind.BIRTHDAY to R.string.kind_birthday, EventKind.ANNIVERSARY to R.string.kind_anniversary, EventKind.OTHER to R.string.kind_other)
                 kinds.forEachIndexed { i, (k, res) ->
@@ -293,7 +323,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
                         Text(
                             when {
                                 day == null || month == null -> stringResource(R.string.add_date)
-                                year == null -> labels.dayMonth(LocalDate.of(2000, month!!, day!!)) + " · " + stringResource(R.string.year_unknown)
+                                year == null -> labels.dayMonth(LocalDate.of(2000, month!!, day!!)) + SEP + stringResource(R.string.year_unknown)
                                 else -> labels.dateMedium(LocalDate.of(year!!, month!!, day!!))
                             }
                         )
@@ -301,23 +331,27 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
                     if (day != null) IconButton(onClick = { day = null; month = null; year = null }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear)) }
                 }
                 Reveal(day != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 4.dp).toggleable(trackDate, role = Role.Switch) { trackDate = it },
+                    ) {
                         Text(stringResource(R.string.remind_on_date), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = trackDate, onCheckedChange = { trackDate = it }, colors = switchColors())
+                        Switch(checked = trackDate, onCheckedChange = null, colors = switchColors())
                     }
                 }
             }
 
             // ---------------- Pirannaal
             InfoCard {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { pirOn = !pirOn }) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleable(pirOn, role = Role.Switch) { pirOn = it }) {
                     StarDiamond(14.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.also_pirannaal), style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(R.string.also_pirannaal_sub), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = pirOn, onCheckedChange = { pirOn = it }, colors = switchColors())
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = pirOn, onCheckedChange = null, colors = switchColors())
                 }
                 Reveal(pirOn) {
                     Column {
@@ -377,9 +411,12 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
                             )
                         }
                         Reveal(star != null && malMonth != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = 6.dp).toggleable(trackPir, role = Role.Switch) { trackPir = it },
+                            ) {
                                 Text(stringResource(R.string.remind_on_pirannaal), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                                Switch(checked = trackPir, onCheckedChange = { trackPir = it }, colors = switchColors())
+                                Switch(checked = trackPir, onCheckedChange = null, colors = switchColors())
                             }
                         }
                     }
@@ -573,8 +610,12 @@ fun DateDialog(
         ) {
             Column {
                 DatePicker(state, Modifier.weight(1f, fill = false))
-                Row(Modifier.fillMaxWidth().clickable { noYear = !noYear }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = noYear, onCheckedChange = { noYear = it })
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(noYear, role = Role.Checkbox) { noYear = it }.padding(horizontal = 28.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = noYear, onCheckedChange = null)
+                    Spacer(Modifier.width(12.dp))
                     Text(stringResource(R.string.year_not_known))
                 }
             }
@@ -609,6 +650,41 @@ fun Wheel(items: List<String>, initial: Int, modifier: Modifier = Modifier, onSe
                     )
                 }
             }
+        }
+    }
+}
+
+/** The person's photo beside their name: a tile with a camera to add one; once set, a tap offers Change or Remove. */
+@Composable
+private fun PhotoSpot(photo: androidx.compose.ui.graphics.ImageBitmap?, onPick: () -> Unit, onRemove: () -> Unit) {
+    val w = app.pirannaal.ui.theme.LocalWorld.current
+    var menu by remember { mutableStateOf(false) }
+    val label = stringResource(if (photo == null) R.string.add_photo else R.string.change_photo)
+    Box {
+        Box(
+            Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).background(w.tile)
+                .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button) { if (photo == null) onPick() else menu = true }
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (photo != null) androidx.compose.foundation.Image(photo, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            else Icon(Icons.Outlined.AddAPhoto, null, Modifier.size(24.dp), tint = w.accent)
+        }
+        DropdownMenu(
+            expanded = menu, onDismissRequest = { menu = false },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp), containerColor = w.tile, tonalElevation = 0.dp, shadowElevation = if (w.dark) 0.dp else 8.dp,
+        ) {
+            val colors = androidx.compose.material3.MenuDefaults.itemColors(textColor = w.ink, leadingIconColor = w.muted)
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.change_photo), style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon = { Icon(Icons.Outlined.Image, null) },
+                onClick = { menu = false; onPick() }, colors = colors, contentPadding = PaddingValues(horizontal = 18.dp),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_photo), style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
+                onClick = { menu = false; onRemove() }, colors = colors, contentPadding = PaddingValues(horizontal = 18.dp),
+            )
         }
     }
 }

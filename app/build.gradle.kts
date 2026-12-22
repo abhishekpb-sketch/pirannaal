@@ -22,9 +22,9 @@ android {
         applicationId = "app.pirannaal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         // -Pvname=x.y.z overrides the name (used to test the update prompt)
-        versionName = (project.findProperty("vname") as String?) ?: "1.3.0"
+        versionName = (project.findProperty("vname") as String?) ?: "1.4.0"
     }
 
     signingConfigs {
@@ -100,6 +100,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // Precompiles the app's hot paths on install so scrolling and animations are smooth from the first run.
     implementation(libs.androidx.profileinstaller)
+    // Reads names and dates from screenshots of another birthday app, on the phone. The model lives in
+    // Google Play services (fetched once on first use), so it adds little to the app itself.
+    implementation(libs.play.services.mlkit.text.recognition)
+    implementation(libs.play.services.base)
 
     testImplementation(libs.junit)
 }

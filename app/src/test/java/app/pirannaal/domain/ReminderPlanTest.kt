@@ -34,6 +34,16 @@ class ReminderPlanTest {
         assertEquals(emptySet<Int>(), ReminderPlan.leadsFor(person(1, "14", notify = false), default))
     }
 
+    @Test fun importedPeopleFollowTheDefault() {
+        // Imports never set reminders of their own, so they get whatever Settings says (on the day and the
+        // day before, unless changed). Screenshot and contact imports build the same Event(name, date) shape.
+        val imported = app.pirannaal.io.DataIO.fromCsv("name,date\nAsha,2000-03-04\nRavi,1995-11-16")
+        assertEquals(2, imported.size)
+        for (e in imported) assertEquals(default, ReminderPlan.leadsFor(e, default))
+        val fromShot = Event(name = "From a screenshot", day = 16, month = 11, color = 0)
+        assertEquals(default, ReminderPlan.leadsFor(fromShot, default))
+    }
+
     @Test fun dailyCheckUsesEachPersonsDays() {
         val today = LocalDate.of(2026, 12, 6)
         val gift = person(1, "0,14")          // wants two weeks to get a gift

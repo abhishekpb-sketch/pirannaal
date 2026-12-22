@@ -73,11 +73,28 @@ Source of truth: `ui/theme/Theme.kt` (`Keynote`, `WorldColors`, typography), `ui
 ## Components (signature)
 
 - **Day cell:** numeral with the Malayalam date and star beneath; the first day of a Malayalam month gets
-  its month name in a lane above the row. Today is an ink disc; a person's day shows their initial.
-- **Spotlight tiles:** the next date on the plate, the one after on graphite, equal height.
+  its month name in a lane above the row. Today is an ink disc; a person's day shows their initial on the
+  numeral's shoulder, drawn outside the cell's rounded clip and held inside the cell, so no letter is ever cut.
+- **Tabs:** Calendar, Upcoming (a party popper, `Celebration`: the tab holds anniversaries and other days,
+  not only birthdays) and People; the chosen tab's icon is filled, the others outlined.
+- **Spotlight tiles:** the next date on the plate across the full width: count, title and date on the left,
+  WhatsApp over Call as a column of equal pills on the right, centred on them (under them above 115% text); the two after it as an equal graphite pair beneath. Every tile keeps one rhythm, count
+  then 10dp then title then date, and is never stretched open by a neighbour (a pair shares the taller one's
+  height; the slack falls below the date). Above 115% text the pair becomes one full-width tile, and rows put
+  "in N days" under the date instead of in a right-hand column.
+- **Separators:** parts of a line are joined with a non-breaking space before the dot (`SEP`), so a wrapped line
+  never starts with "·". Anniversaries read like birthdays: "Achan Amma's anniversary".
 - **Year view:** marked days are solid accent discs (English date) or rounded squares (pirannaal only), with
   bold numerals; today is an ink disc, or an ink ring on a marked day.
 - **Star diamond:** the pirannaal mark, cut out of whatever surface it sits on (`LocalSurface`).
+- **Settings rows:** icon, title, value. A row without an icon in a list that has them keeps the icon's
+  column empty (`inset`), so every title starts on one line. A switch row is one control (the row toggles,
+  TalkBack reads its title and state); the switch only shows the state. Values shown alone start with a
+  capital ("Traditional sunrise").
+- **Choice dialogs:** the options are one grouped list: 3dp apart, round outer corners, tight inner ones.
+- **Search:** one graphite pill (`SearchField`) everywhere, its hint always one line.
+- **Reading pages** (How it's worked out, Privacy): paragraphs 16dp apart, bold section leads, bullets hung
+  so wrapped lines start under the words. Times never break before "am"/"pm".
 
 ## Motion
 

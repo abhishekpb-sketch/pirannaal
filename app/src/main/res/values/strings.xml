@@ -34,7 +34,6 @@
     <string name="empty_title">Never miss a pirannaal</string>
     <string name="empty_body">Add birthdays, anniversaries and the pirannaals of the people you love. The app works out each year\'s pirannaal from the Malayalam month and birth star.</string>
     <string name="add_first">Add someone</string>
-    <string name="import_from_contacts">Import from contacts</string>
     <string name="place_tip">Pirannaal dates are worked out for sunrise at %1$s. Celebrating somewhere else? Change the place.</string>
     <string name="recently_deleted">Recently deleted</string>
     <string name="close_call_chip">Close call</string>
@@ -46,7 +45,7 @@
     <string name="menu_import">Import birthdays</string>
     <string name="menu_share">Share birthdays</string>
     <string name="menu_export">Export birthdays</string>
-    <string name="menu_print">Printing</string>
+    <string name="menu_print">Print birthdays</string>
     <string name="menu_sync">Sync to phone calendar</string>
     <string name="menu_settings">Settings</string>
 
@@ -74,11 +73,11 @@
     <string name="title_birthday">%1$s\'s birthday</string>
     <string name="title_pirannaal_n">%1$s\'s %2$s pirannaal</string>
     <string name="title_pirannaal">%1$s\'s pirannaal</string>
-    <string name="title_anniv_n">%1$s · %2$s anniversary</string>
-    <string name="title_anniv">%1$s · anniversary</string>
-    <string name="title_naal">%1$s · naal (by star)</string>
-    <string name="title_other_n">%1$s · %2$s · %3$d years</string>
-    <string name="title_other">%1$s · %2$s</string>
+    <string name="title_anniv_n">%1$s\'s %2$s anniversary</string>
+    <string name="title_anniv">%1$s\'s anniversary</string>
+    <string name="title_naal">%1$s&#160;· naal (by star)</string>
+    <string name="title_other_n">%1$s&#160;· %2$s&#160;· %3$d years</string>
+    <string name="title_other">%1$s&#160;· %2$s</string>
     <string name="star_in_month">%1$s in %2$s</string>
     <string name="mal_date">%1$s %2$d, %3$d</string>
 
@@ -149,7 +148,7 @@
     <string name="add_date">Add the English date</string>
     <string name="year_unknown">year not known</string>
     <string name="remind_on_date">Remind me every year on this date</string>
-    <string name="pirannaal_help">The Malayalam month and the birth star (naal). The date changes every year; the app works it out.</string>
+    <string name="pirannaal_help">Its English date changes every year; the app works it out.</string>
     <string name="malayalam_month">Malayalam month</string>
     <string name="birth_star">Birth star (naal)</string>
     <string name="from_dob">From the date of birth</string>
@@ -208,6 +207,10 @@
 
     <string name="sec_appearance">Appearance</string>
     <string name="app_colour">App colour</string>
+    <string name="colour_blue">Blue</string>
+    <string name="colour_green">Green</string>
+    <string name="colour_plum">Plum</string>
+    <string name="colour_red">Red</string>
     <string name="day_night">Day-night theme</string>
     <string name="by_system">By system</string>
     <string name="light">Light</string>
@@ -300,6 +303,15 @@
     <string name="import_file_title">From a file</string>
     <string name="import_file_body">A backup from this app (.json), or a spreadsheet (.csv) with at least \"name\" and \"date\" columns. Optional columns: star, malayalam_month, type, notes.</string>
     <string name="choose_file">Choose file</string>
+    <string name="add_photo">Add photo</string>
+    <string name="change_photo">Change photo</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="import_shots_title">From screenshots</string>
+    <string name="import_shots_body">Moving from another birthday app, like Birthdays? Screenshot its list as you scroll, then choose the screenshots here. Names and dates are read on your phone. Those lists have no year, so ages stay blank until you add one.</string>
+    <string name="choose_screenshots">Choose screenshots</string>
+    <string name="reading_screenshots">Reading %1$d of %2$d…</string>
+    <string name="no_shot_dates">Couldn\'t find any names with dates in those screenshots.</string>
+    <string name="ocr_unavailable">Reading screenshots needs Google Play services, which isn\'t available right now.</string>
     <string name="no_contact_dates">None of your contacts have a birthday or anniversary saved.</string>
     <string name="select_all">Select all</string>
     <string name="select_none">Select none</string>

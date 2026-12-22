@@ -1,5 +1,7 @@
 package app.pirannaal.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import android.content.Intent
 import androidx.compose.foundation.background
 import app.pirannaal.ui.theme.LocalWorld
@@ -103,7 +105,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                     Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        EventBadge(event.color, event.initial, event.hasPirannaal, 68.dp)
+                        EventBadge(event.color, event.initial, event.hasPirannaal, 68.dp, photoOf = event.id)
                         Spacer(Modifier.width(18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(event.name, style = MaterialTheme.typography.headlineLarge, color = w.ink)
@@ -120,7 +122,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                             if (d == 0) Text(labels.relative(0), style = type.headlineLarge, color = w.ink)
                             else CountLine(d.toString(), type.displayMedium, ctx.resources.getQuantityString(R.plurals.days_unit, d), type.titleLarge, w.ink)
                             Text(
-                                labels.title(lead) + " · " + labels.dateNoYear(lead.date).replace(' ', '\u00A0'),
+                                labels.title(lead) + SEP + labels.dateNoYear(lead.date).replace(' ', '\u00A0'),
                                 style = type.bodyMedium, color = w.muted,
                             )
                         }
@@ -128,10 +130,11 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                     val phone = event.phone
                     if (!phone.isNullOrBlank()) {
                         Spacer(Modifier.height(16.dp))
+                        // Three equal tiles, label under the icon: a long label shrinks a little, it never wraps.
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ReachButton(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.whatsapp), primary = true) { app.pirannaal.io.Reach.whatsApp(ctx, phone) }
-                            ReachButton(Icons.Outlined.Call, stringResource(R.string.call)) { app.pirannaal.io.Reach.call(ctx, phone) }
-                            ReachButton(Icons.Outlined.Sms, stringResource(R.string.message)) { app.pirannaal.io.Reach.sms(ctx, phone) }
+                            ReachTile(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.whatsapp), Modifier.weight(1f), primary = true) { app.pirannaal.io.Reach.whatsApp(ctx, phone) }
+                            ReachTile(Icons.Outlined.Call, stringResource(R.string.call), Modifier.weight(1f)) { app.pirannaal.io.Reach.call(ctx, phone) }
+                            ReachTile(Icons.Outlined.Sms, stringResource(R.string.message), Modifier.weight(1f)) { app.pirannaal.io.Reach.sms(ctx, phone) }
                         }
                     }
                     // When this person's dates will be announced, so there are no surprises (or missed gifts).
@@ -249,7 +252,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                                             Column(Modifier.weight(1f)) {
                                                 Text(labels.dateMedium(o.date), style = MaterialTheme.typography.bodyLarge)
                                                 Text(
-                                                    labels.malDate(o.pirannaal!!) + if (o.pirannaal.isCloseCall) " · " + stringResource(R.string.close_call_chip) else "",
+                                                    labels.malDate(o.pirannaal!!) + if (o.pirannaal.isCloseCall) SEP + stringResource(R.string.close_call_chip) else "",
                                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             }
@@ -303,16 +306,27 @@ private fun NextLine(title: String, date: String, relative: String) {
  * colourway; the others sit on graphite.
  */
 @Composable
-private fun ReachButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, primary: Boolean = false, onClick: () -> Unit) {
+private fun ReachTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    modifier: Modifier,
+    primary: Boolean = false,
+    onClick: () -> Unit,
+) {
     val w = LocalWorld.current
-    androidx.compose.material3.Button(
-        onClick = onClick,
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = if (primary) w.plate else w.tile,
-            contentColor = if (primary) w.onPlate else w.ink,
-        ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    val ink = if (primary) w.onPlate else w.ink
+    val style = MaterialTheme.typography.labelLarge
+    Column(
+        modifier.heightIn(min = 72.dp).clip(RoundedCornerShape(20.dp)).background(if (primary) w.plate else w.tile)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(label)
+        Icon(icon, null, Modifier.size(22.dp), tint = ink)
+        Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.text.BasicText(
+            label, maxLines = 1, style = style.copy(color = ink),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        )
     }
 }

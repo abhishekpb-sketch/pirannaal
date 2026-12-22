@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import app.pirannaal.PirannaalApp
 import app.pirannaal.astro.PirannaalEngine
 import app.pirannaal.data.Event
+import app.pirannaal.data.Photos
+import java.io.File
 import app.pirannaal.data.Settings
 import app.pirannaal.domain.Occurrence
 import app.pirannaal.domain.Occurrences
@@ -135,18 +137,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------------------------------------------------------------- edits
 
-    fun save(e: Event, done: (Long) -> Unit = {}) = viewModelScope.launch {
+    /** A change to the person's photo made in the form, applied when the person is saved. */
+    sealed interface PhotoChange {
+        data class Set(val file: File) : PhotoChange
+        data object Remove : PhotoChange
+    }
+
+    fun save(e: Event, photo: PhotoChange? = null, done: (Long) -> Unit = {}) = viewModelScope.launch {
         val now = System.currentTimeMillis()
         val id = if (e.id == 0L) dao.insert(e.copy(createdAt = now, updatedAt = now))
         else { dao.update(e.copy(updatedAt = now)); e.id }
+        when (photo) {
+            is PhotoChange.Set -> Photos.commit(app, id, photo.file)
+            PhotoChange.Remove -> Photos.remove(app, id)
+            null -> {}
+        }
         ReminderScheduler.schedule(app)
         done(id)
     }
 
     fun delete(id: Long) = viewModelScope.launch { dao.setDeleted(id, System.currentTimeMillis()) }
     fun restore(id: Long) = viewModelScope.launch { dao.setDeleted(id, null) }
-    fun deleteForever(id: Long) = viewModelScope.launch { dao.deleteForever(id) }
-    fun emptyTrash() = viewModelScope.launch { dao.emptyTrash() }
+    fun deleteForever(id: Long) = viewModelScope.launch { dao.deleteForever(id); prunePhotos() }
+    fun emptyTrash() = viewModelScope.launch { dao.emptyTrash(); prunePhotos() }
+
+    private suspend fun prunePhotos() = Photos.prune(app, dao.all().map { it.id }.toSet())
 
     suspend fun get(id: Long): Event? = dao.get(id)
 
@@ -199,7 +214,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
-        // Items stay in "Recently deleted" for 30 days.
-        viewModelScope.launch { dao.purgeTrashOlderThan(System.currentTimeMillis() - 30L * 86_400_000L) }
+        viewModelScope.launch {
+            Photos.init(app)
+            // Items stay in "Recently deleted" for 30 days.
+            dao.purgeTrashOlderThan(System.currentTimeMillis() - 30L * 86_400_000L)
+            prunePhotos()
+        }
     }
 }

@@ -1,5 +1,9 @@
 package app.pirannaal.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import app.pirannaal.io.ShotReader
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import android.Manifest
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -76,16 +80,38 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
     var contacts by remember { mutableStateOf<List<DataIO.ContactDate>?>(null) }
     val selected = remember { mutableStateListOf<String>() }
     var loading by remember { mutableStateOf(false) }
+    // The review list below serves both contacts and screenshots; this says which one it holds.
+    var fromShots by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
+    /** Shows [list] for review, with only the people not already in the app ticked. */
+    fun review(list: List<DataIO.ContactDate>, shots: Boolean) {
+        val existing = events.mapNotNull { it.contactKey }.toSet()
+        val fresh = list.filter { it.key !in existing && events.none { e -> e.name.equals(it.name, true) && e.day == it.day && e.month == it.month } }
+        fromShots = shots
+        contacts = list
+        selected.clear(); selected.addAll(fresh.map { it.key })
+    }
     fun loadContacts() {
         loading = true
         scope.launch {
-            val list = withContext(Dispatchers.IO) { DataIO.readContacts(ctx) }
-            val existing = events.mapNotNull { it.contactKey }.toSet()
-            val fresh = list.filter { it.key !in existing && events.none { e -> e.name.equals(it.name, true) && e.day == it.day && e.month == it.month } }
-            contacts = list
-            selected.clear(); selected.addAll(fresh.map { it.key })
+            review(withContext(Dispatchers.IO) { DataIO.readContacts(ctx) }, shots = false)
             loading = false
+        }
+    }
+    val pickShots = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(30)) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        loading = true
+        scope.launch {
+            val r = ShotReader.read(ctx, uris) { n -> progress = n to uris.size }
+            loading = false; progress = null
+            when (r) {
+                ShotReader.Result.Unavailable -> Toast.makeText(ctx, ctx.getString(R.string.ocr_unavailable), Toast.LENGTH_LONG).show()
+                is ShotReader.Result.Read -> review(
+                    r.found.map { f -> DataIO.ContactDate("shot:${f.name.lowercase()}|${f.month}|${f.day}", f.name, f.day, f.month, null, f.kind) },
+                    shots = true,
+                )
+            }
         }
     }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -114,7 +140,21 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
     Scaffold(topBar = { BackTopBar(stringResource(R.string.menu_import), onBack = { nav.back() }) }) { pad ->
         val list = contacts
         if (list == null) {
-            Column(Modifier.padding(pad).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                // First: moving over from another birthday app is the import most people need.
+                InfoCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.PhotoLibrary, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.import_shots_title), style = MaterialTheme.typography.titleMedium)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.import_shots_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    Button(enabled = !loading, onClick = {
+                        pickShots.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) { Text(stringResource(R.string.choose_screenshots)) }
+                }
                 InfoCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Contacts, null, tint = MaterialTheme.colorScheme.primary)
@@ -124,7 +164,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.import_contacts_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = {
+                    FilledTonalButton(enabled = !loading, onClick = {
                         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) loadContacts()
                         else perm.launch(Manifest.permission.READ_CONTACTS)
                     }) { Text(stringResource(R.string.choose_contacts)) }
@@ -142,12 +182,18 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                         Text(stringResource(R.string.choose_file))
                     }
                 }
-                if (loading) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                if (loading) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator()
+                    progress?.let { (n, of) ->
+                        Spacer(Modifier.height(10.dp))
+                        Text(stringResource(R.string.reading_screenshots, n, of), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         } else {
             Column(Modifier.padding(pad).fillMaxSize()) {
                 if (list.isEmpty()) {
-                    Text(stringResource(R.string.no_contact_dates), Modifier.padding(20.dp))
+                    Text(stringResource(if (fromShots) R.string.no_shot_dates else R.string.no_contact_dates), Modifier.padding(20.dp))
                 } else {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { selected.clear(); selected.addAll(list.map { it.key }) }) { Text(stringResource(R.string.select_all)) }
@@ -180,7 +226,9 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                             val newEvents = chosen.mapIndexed { i, c ->
                                 Event(
                                     name = c.name, kind = c.kind.name, day = c.day, month = c.month, year = c.year,
-                                    color = PersonColors[(events.size + i) % PersonColors.size], contactKey = c.key, phone = c.phone,
+                                    color = PersonColors[(events.size + i) % PersonColors.size],
+                                    // Screenshot rows aren't contacts: no key, so contact re-imports don't skip them.
+                                    contactKey = c.key.takeUnless { it.startsWith("shot:") }, phone = c.phone,
                                 )
                             }
                             withContext(Dispatchers.IO) { vm.app.db.events().insertAll(newEvents) }

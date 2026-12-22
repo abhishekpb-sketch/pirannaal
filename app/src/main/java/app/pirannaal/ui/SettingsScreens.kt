@@ -1,5 +1,12 @@
 package app.pirannaal.ui
 
+import android.graphics.Typeface
+import android.text.Spanned
+import android.text.style.StyleSpan
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -18,6 +25,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -81,6 +90,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -125,7 +135,7 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
             item { SectionTitle(stringResource(R.string.sec_pirannaal)) }
             item { SettingItem(stringResource(R.string.location), stringResource(R.string.location_sub, s.place.name), Icons.Outlined.Place, { nav.go(Routes.LOCATION) }) }
             item {
-                SettingItem(stringResource(R.string.sunrise_setting), labels.sunriseMode(s.rules.sunrise), Icons.Outlined.WbSunny, { dialog = "sunrise" })
+                SettingItem(stringResource(R.string.sunrise_setting), labels.sunriseMode(s.rules.sunrise).cap(labels), Icons.Outlined.WbSunny, { dialog = "sunrise" })
             }
             item {
                 SettingItem(
@@ -164,8 +174,8 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                     ), Icons.Outlined.DateRange, { dialog = "picker" },
                 )
             }
-            item { SwitchItem(stringResource(R.string.show_zodiac), null, s.showZodiac) { v -> vm.updateSettings { it.copy(showZodiac = v) } } }
-            item { SwitchItem(stringResource(R.string.chinese_zodiac), null, s.showChineseZodiac) { v -> vm.updateSettings { it.copy(showChineseZodiac = v) } } }
+            item { SwitchItem(stringResource(R.string.show_zodiac), null, s.showZodiac, inset = true) { v -> vm.updateSettings { it.copy(showZodiac = v) } } }
+            item { SwitchItem(stringResource(R.string.chinese_zodiac), null, s.showChineseZodiac, inset = true) { v -> vm.updateSettings { it.copy(showChineseZodiac = v) } } }
 
             item { SectionTitle(stringResource(R.string.sec_appearance)) }
             item {
@@ -176,7 +186,11 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
                         Text(stringResource(R.string.app_colour), style = MaterialTheme.typography.bodyLarge)
                     }
                     Spacer(Modifier.height(12.dp))
-                    ColorSwatches(ThemeColors, s.themeColor.takeIf { it in ThemeColors } ?: ThemeColors[0], Modifier.padding(start = 40.dp)) { c ->
+                    ColorSwatches(
+                        ThemeColors, s.themeColor.takeIf { it in ThemeColors } ?: ThemeColors[0],
+                        listOf(R.string.colour_blue, R.string.colour_green, R.string.colour_plum, R.string.colour_red).map { stringResource(it) },
+                        Modifier.padding(start = 40.dp),
+                    ) { c ->
                         vm.updateSettings { it.copy(themeColor = c, dynamicColor = false) }
                     }
                 }
@@ -198,7 +212,7 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
             item { SettingItem(stringResource(R.string.troubleshoot), stringResource(R.string.troubleshoot_sub), Icons.Outlined.BugReport, { nav.go(Routes.TROUBLESHOOT) }) }
 
             item { SectionTitle(stringResource(R.string.sec_data)) }
-            item { SwitchItem(stringResource(R.string.show_deleted), stringResource(R.string.show_deleted_sub), s.showDeleted) { v -> vm.updateSettings { it.copy(showDeleted = v) } } }
+            item { SwitchItem(stringResource(R.string.show_deleted), stringResource(R.string.show_deleted_sub), s.showDeleted, inset = true) { v -> vm.updateSettings { it.copy(showDeleted = v) } } }
             item { SettingItem(stringResource(R.string.recently_deleted), null, Icons.Outlined.Delete, { nav.go(Routes.TRASH) }) }
 
             item { SectionTitle(stringResource(R.string.sec_about)) }
@@ -222,7 +236,7 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
     when (dialog) {
         "sunrise" -> ChoiceDialog(
             stringResource(R.string.sunrise_setting),
-            listOf(SunCalc.Mode.TRADITIONAL to stringResource(R.string.sunrise_traditional_short), SunCalc.Mode.APPARENT to stringResource(R.string.sunrise_apparent_short)),
+            listOf(SunCalc.Mode.TRADITIONAL to stringResource(R.string.sunrise_traditional_short).cap(labels), SunCalc.Mode.APPARENT to stringResource(R.string.sunrise_apparent_short).cap(labels)),
             s.rules.sunrise, { dialog = null },
             subtitles = mapOf(SunCalc.Mode.TRADITIONAL to stringResource(R.string.sunrise_traditional_sub), SunCalc.Mode.APPARENT to stringResource(R.string.sunrise_apparent_sub)),
         ) { v -> vm.updateSettings { it.copy(rules = it.rules.copy(sunrise = v)) } }
@@ -311,7 +325,7 @@ object AppLocale {
 
 // ====================================================================== Reminders
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RemindersScreen(vm: MainViewModel, nav: Nav) {
     val ctx = LocalContext.current
@@ -351,13 +365,13 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
                 CheckboxRow(labels.lead(l), stringResource(R.string.night_before_at, labels.clock(24 * 60 + l)), l in s.remindLeads) { toggle(l) }
             }
             item { SectionTitle(stringResource(R.string.remind_what)) }
-            item { SwitchItem(stringResource(R.string.remind_dates), null, s.remindDates) { v -> vm.updateSettings { it.copy(remindDates = v) } } }
-            item { SwitchItem(stringResource(R.string.remind_pirannaals), null, s.remindPirannaals) { v -> vm.updateSettings { it.copy(remindPirannaals = v) } } }
-            item { SwitchItem(stringResource(R.string.notification_sound), null, s.notificationSound) { v -> vm.updateSettings { it.copy(notificationSound = v) } } }
+            item { SwitchItem(stringResource(R.string.remind_dates), null, s.remindDates, inset = true) { v -> vm.updateSettings { it.copy(remindDates = v) } } }
+            item { SwitchItem(stringResource(R.string.remind_pirannaals), null, s.remindPirannaals, inset = true) { v -> vm.updateSettings { it.copy(remindPirannaals = v) } } }
+            item { SwitchItem(stringResource(R.string.notification_sound), null, s.notificationSound, inset = true) { v -> vm.updateSettings { it.copy(notificationSound = v) } } }
             item {
-                Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FilledTonalButton(onClick = { Notifier.test(ctx) }) { Text(stringResource(R.string.send_test)) }
-                    TextButton(onClick = { nav.go(Routes.TROUBLESHOOT) }) { Text(stringResource(R.string.troubleshoot)) }
+                FlowRow(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilledTonalButton(onClick = { Notifier.test(ctx) }) { Text(stringResource(R.string.send_test), maxLines = 1) }
+                    TextButton(onClick = { nav.go(Routes.TROUBLESHOOT) }) { Text(stringResource(R.string.troubleshoot), maxLines = 1) }
                 }
             }
             item {
@@ -415,7 +429,7 @@ fun TroubleshootScreen(vm: MainViewModel, nav: Nav) {
             }
             InfoCard {
                 Text(stringResource(R.string.ts_next), style = MaterialTheme.typography.titleSmall, color = app.pirannaal.ui.theme.LocalWorld.current.muted)
-                Text(labels.dateFull(next.toLocalDate()) + " · " + next.toLocalTime().format(DateTimeFormatter.ofPattern("h:mm a", labels.locale)), style = MaterialTheme.typography.bodyLarge)
+                Text(labels.dateFull(next.toLocalDate()) + SEP + labels.clock(next.toLocalTime().toSecondOfDay() / 60), style = MaterialTheme.typography.bodyLarge)
             }
             InfoCard {
                 Text(stringResource(R.string.ts_oem), style = MaterialTheme.typography.bodyMedium)
@@ -497,10 +511,7 @@ fun LocationScreen(vm: MainViewModel, nav: Nav) {
             }
             item { SettingItem(stringResource(R.string.enter_coordinates), null, Icons.Outlined.Place, { custom = true }) }
             item {
-                OutlinedTextField(
-                    query, { query = it }, placeholder = { Text(stringResource(R.string.search_city)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                SearchField(query, { query = it }, stringResource(R.string.search_city), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
             val q = query.trim().lowercase()
             val kerala = Places.kerala.filter { q.isEmpty() || it.name.lowercase().contains(q) }
@@ -543,7 +554,10 @@ fun LocationScreen(vm: MainViewModel, nav: Nav) {
 
 @Composable
 private fun PlaceRow(p: Place, selected: Boolean, onClick: () -> Unit) {
-    SettingItem(p.name, p.zoneId.substringAfter('/').replace('_', ' '), if (selected) Icons.Outlined.CheckCircle else null, onClick)
+    // Every row keeps the check's column, so choosing a place does not shift its name. The time zone is shown
+    // only where it differs from India's, since every Kerala place shares it.
+    val zone = p.zoneId.takeIf { it != "Asia/Kolkata" }?.let { java.util.TimeZone.getTimeZone(it).getDisplayName(false, java.util.TimeZone.LONG, LocalConfiguration.current.locales[0]) }
+    SettingItem(p.name, zone, if (selected) Icons.Outlined.CheckCircle else null, onClick, inset = true)
 }
 
 // ====================================================================== Trash
@@ -566,7 +580,7 @@ fun TrashScreen(vm: MainViewModel, nav: Nav) {
             if (deleted.isEmpty()) item { Text(stringResource(R.string.trash_empty), Modifier.padding(vertical = 24.dp)) }
             items(deleted, key = { it.id }) { e ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    EventBadge(e.color, e.initial, e.hasPirannaal, 40.dp)
+                    EventBadge(e.color, e.initial, e.hasPirannaal, 40.dp, photoOf = e.id)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(e.name, style = MaterialTheme.typography.titleMedium)
@@ -597,9 +611,45 @@ fun InfoScreen(kind: String, nav: Nav) {
         "licenses" -> R.string.licenses to R.string.licenses_body
         else -> R.string.how_title to R.string.how_body
     }
+    val ctx = LocalContext.current
+    // Paragraphs apart, the bold lead of each section kept, and bullets hung so a wrapped line starts under
+    // its words, not under the dot.
+    val text = remember(body, ctx) { ctx.resources.getText(body).toAnnotated() }
     Scaffold(topBar = { BackTopBar(stringResource(title), onBack = { nav.back() }) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(stringResource(body), style = MaterialTheme.typography.bodyLarge)
+        Column(
+            Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            for (para in text.splitOn("\n\n")) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (line in para.splitOn("\n")) {
+                    if (line.text.startsWith("• ")) Row {
+                        Text("•", Modifier.width(18.dp), style = MaterialTheme.typography.bodyLarge)
+                        Text(line.subSequence(2, line.length), style = MaterialTheme.typography.bodyLarge)
+                    } else Text(line, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
     }
 }
+
+private fun CharSequence.toAnnotated(): AnnotatedString = buildAnnotatedString {
+    append(this@toAnnotated.toString())
+    val spanned = this@toAnnotated as? Spanned ?: return@buildAnnotatedString
+    for (span in spanned.getSpans(0, spanned.length, StyleSpan::class.java)) if (span.style == Typeface.BOLD) {
+        addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), spanned.getSpanStart(span), spanned.getSpanEnd(span))
+    }
+}
+
+private fun AnnotatedString.splitOn(sep: String): List<AnnotatedString> {
+    val out = mutableListOf<AnnotatedString>()
+    var start = 0
+    while (true) {
+        val i = text.indexOf(sep, start)
+        if (i < 0) { out += subSequence(start, length); return out.filter { it.text.isNotBlank() } }
+        out += subSequence(start, i)
+        start = i + sep.length
+    }
+}
+
+/** A setting's value shown on its own, as a label, starts with a capital; the same words mid-sentence do not. */
+private fun String.cap(labels: Labels) = replaceFirstChar { it.titlecase(labels.locale) }

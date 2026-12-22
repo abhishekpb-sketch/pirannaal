@@ -24,6 +24,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** All user-facing wording built from data, in the app's language. */
+/** Joins parts of a line. The space before the dot never breaks, so a wrapped line never starts with "·". */
+const val SEP = "\u00A0· "
+
 class Labels(private val ctx: Context, private val s: Settings) {
 
     val locale: Locale = ctx.resources.configuration.locales[0]
@@ -104,10 +107,10 @@ class Labels(private val ctx: Context, private val s: Settings) {
     fun monthName(m: Int): String = LocalDate.of(2000, m, 1).format(fmt("MMMM"))
     fun monthShort(m: Int): String = LocalDate.of(2000, m, 1).format(fmt("MMM"))
 
-    fun time(epochSec: Long): String = Instant.ofEpochSecond(epochSec).atZone(zone).format(fmt("h:mm a"))
-    fun weekdayTime(epochSec: Long): String = Instant.ofEpochSecond(epochSec).atZone(zone).format(fmt("EEE h:mm a"))
+    fun time(epochSec: Long): String = Instant.ofEpochSecond(epochSec).atZone(zone).format(fmt("h:mm\u00A0a"))
+    fun weekdayTime(epochSec: Long): String = Instant.ofEpochSecond(epochSec).atZone(zone).format(fmt("EEE h:mm\u00A0a"))
     fun localDate(epochSec: Long): LocalDate = Instant.ofEpochSecond(epochSec).atZone(zone).toLocalDate()
-    fun dayTime(epochSec: Long): String = Instant.ofEpochSecond(epochSec).atZone(zone).format(fmt("EEE d MMM, h:mm a"))
+    fun dayTime(epochSec: Long): String = Instant.ofEpochSecond(epochSec).atZone(zone).format(fmt("EEE d MMM, h:mm\u00A0a"))
 
     fun duration(sec: Long): String {
         val m = (kotlin.math.abs(sec) + 30) / 60
@@ -115,7 +118,7 @@ class Labels(private val ctx: Context, private val s: Settings) {
     }
 
     /** Minutes after midnight as a clock time, e.g. 9:00 AM. */
-    fun clock(minuteOfDay: Int): String = java.time.LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(fmt("h:mm a"))
+    fun clock(minuteOfDay: Int): String = java.time.LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(fmt("h:mm\u00A0a"))
 
     // ---------------------------------------------------------------- reminders
 
@@ -132,7 +135,7 @@ class Labels(private val ctx: Context, private val s: Settings) {
     }
 
     fun leads(set: Set<Int>): String =
-        if (set.isEmpty()) str(R.string.reminders_off) else app.pirannaal.domain.Lead.ordered(set).joinToString(" · ") { lead(it) }
+        if (set.isEmpty()) str(R.string.reminders_off) else app.pirannaal.domain.Lead.ordered(set).joinToString(SEP) { lead(it) }
 
     /** "In 1 hour" / "In 25 minutes": how long until midnight when a night-before reminder is shown. */
     fun inTime(minutes: Int): String =

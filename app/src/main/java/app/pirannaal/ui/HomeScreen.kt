@@ -89,7 +89,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Upload
-import androidx.compose.material.icons.outlined.Cake
+import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -147,6 +147,9 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -177,7 +180,7 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.sign
 import java.time.format.TextStyle as JTextStyle
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.draw.drawBehind
@@ -346,7 +349,7 @@ private fun HomeScreen(vm: MainViewModel, nav: Nav, add: Transition<Boolean>, ac
                 // The chosen tab's icon is filled and the others outlined, as the platform does it.
                 val items = listOf(
                     Triple(Tab.CALENDAR, Icons.Rounded.CalendarMonth to Icons.Outlined.CalendarMonth, R.string.tab_calendar),
-                    Triple(Tab.UPCOMING, Icons.Rounded.Cake to Icons.Outlined.Cake, R.string.tab_upcoming),
+                    Triple(Tab.UPCOMING, Icons.Rounded.Celebration to Icons.Outlined.Celebration, R.string.tab_upcoming),
                     Triple(Tab.PEOPLE, Icons.Rounded.Groups to Icons.Outlined.Groups, R.string.tab_people),
                 )
                 for ((t, icons, label) in items) NavigationBarItem(
@@ -522,11 +525,14 @@ private fun ActionDialog(title: String, options: List<Pair<String, String>>, onD
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            // One grouped list: a small gap between the choices, round outer corners, tight inner ones.
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 options.forEachIndexed { i, (t, sub) ->
+                    val top = if (i == 0) 18.dp else 5.dp
+                    val bottom = if (i == options.lastIndex) 18.dp else 5.dp
                     ListItem(
                         headlineContent = { Text(t) }, supportingContent = { Text(sub) },
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { onPick(i) },
+                        modifier = Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)).clickable { onPick(i) },
                     )
                 }
             }
@@ -864,10 +870,13 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
     val occ = info?.occ.orEmpty()
     val initials = occ.map { it.event.initial }.distinct()
     val star = occ.any { it.type == OccType.PIRANNAAL }
+    val names = occ.map { it.event.name }.distinct().joinToString(", ")
     val monthStart = info?.malMonthStart
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().padding(1.dp).clip(RoundedCornerShape(12.dp)).clickable { onDay(date) }.padding(top = lane + 9.dp),
+            Modifier.fillMaxSize().padding(1.dp).clip(RoundedCornerShape(12.dp)).clickable { onDay(date) }
+                .then(if (names.isEmpty()) Modifier else Modifier.semantics { contentDescription = names })
+                .padding(top = lane + 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
@@ -884,7 +893,6 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
                     },
                     maxLines = 1, softWrap = false,
                 )
-                if (initials.isNotEmpty()) InitialMark(initials, star, isPast && !isToday, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp))
             }
             if (info != null && info.malDay > 0) {
                 Text(
@@ -903,6 +911,20 @@ private fun DayCell(date: LocalDate, info: DayInfo?, isToday: Boolean, isPast: B
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                 )
             }
+        }
+        if (initials.isNotEmpty()) {
+            // On the numeral's top-right shoulder, but drawn outside the cell's rounded clip and kept inside the
+            // cell, so a wide letter or a pair is never cut off on a narrow phone. The cell reads the names aloud.
+            InitialMark(
+                initials, star, isPast && !isToday,
+                Modifier.clearAndSetSemantics {}.layout { m, c ->
+                    val p = m.measure(Constraints())
+                    layout(c.maxWidth, p.height) {
+                        val right = minOf(c.maxWidth / 2 + 26.dp.roundToPx(), c.maxWidth - 1.dp.roundToPx())
+                        p.place(right - p.width, (lane + 6.dp).roundToPx())
+                    }
+                },
+            )
         }
         if (monthStart != null) {
             // The Malayalam month begins on this day: its name sits in its week's strip, just over the numeral
@@ -959,10 +981,13 @@ private fun MonthList(
     when {
         events.isEmpty() -> EmptyHint(nav, Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
         list == null -> Box(Modifier.fillMaxWidth().height(48.dp))
-        // This month answers "who's next": the next celebration lit, the one after beside it, then a few rows.
+        // This month answers "who's next": the next celebration lit, the two after it as a pair, then a few rows.
         isCurrent -> if (list.isNotEmpty()) {
-            Spotlight(list[0], list.getOrNull(1), today, labels, nav, Modifier.padding(horizontal = 14.dp).padding(top = 12.dp))
-            val rest = list.drop(2).take(3)
+            // With large text a pair would squeeze its words, so one full-width tile follows the lit one.
+            val stacked = LocalDensity.current.fontScale > 1.15f
+            val tiles = if (stacked) 2 else 3
+            Spotlight(list.take(tiles), stacked, today, labels, nav, Modifier.padding(horizontal = 14.dp).padding(top = 12.dp))
+            val rest = list.drop(tiles).take(5 - tiles)
             if (rest.isNotEmpty()) Rows(rest, today, labels, settings, nav, Modifier.padding(horizontal = 14.dp).padding(top = 10.dp))
         }
         // Other months list their own dates.
@@ -990,21 +1015,23 @@ private fun Rows(list: List<Occurrence>, today: LocalDate, labels: Labels, setti
 }
 
 /**
- * The signature tiles: the next celebration lit in the colourway with its number at full size, and the one
- * after it on graphite beside it. One lit tile per screen; nothing else on the screen is filled with colour.
+ * The signature tiles: the next celebration lit in the colourway across the full width, its number at full
+ * size, with WhatsApp and Call; the two after it on graphite as an equal pair beneath. Each tile is as tall as
+ * its own content, so every one keeps the same rhythm (count, 10dp, title, date) and none is stretched open
+ * by a neighbour.
  */
 @Composable
-private fun Spotlight(first: Occurrence, second: Occurrence?, today: LocalDate, labels: Labels, nav: Nav, modifier: Modifier = Modifier) {
-    // Side by side at ordinary text sizes; with large text the second tile takes a row of its own, so neither
-    // is squeezed into a word-per-line column.
-    if (second == null || LocalDensity.current.fontScale > 1.15f) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SpotTile(first, today, labels, lit = true, Modifier.fillMaxWidth()) { nav.event(first.event.id) }
-            if (second != null) SpotTile(second, today, labels, lit = false, Modifier.fillMaxWidth()) { nav.event(second.event.id) }
-        }
-    } else Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SpotTile(first, today, labels, lit = true, Modifier.weight(1.62f).fillMaxHeight()) { nav.event(first.event.id) }
-        SpotTile(second, today, labels, lit = false, Modifier.weight(1f).fillMaxHeight()) { nav.event(second.event.id) }
+private fun Spotlight(items: List<Occurrence>, stacked: Boolean, today: LocalDate, labels: Labels, nav: Nav, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val first = items.first()
+        SpotTile(first, today, labels, lit = true, Modifier.fillMaxWidth()) { nav.event(first.event.id) }
+        val side = items.drop(1)
+        if (side.size == 2 && !stacked) {
+            // A pair shares one height (the taller's); a shorter title leaves its room below the date.
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                side.forEach { o -> SpotTile(o, today, labels, lit = false, Modifier.weight(1f).fillMaxHeight()) { nav.event(o.event.id) } }
+            }
+        } else side.forEach { o -> SpotTile(o, today, labels, lit = false, Modifier.fillMaxWidth()) { nav.event(o.event.id) } }
     }
 }
 
@@ -1030,7 +1057,7 @@ private fun SpotTile(o: Occurrence, today: LocalDate, labels: Labels, lit: Boole
         if (o.type == OccType.PIRANNAAL) add(labels.star(o.event.star!!))
         // A date never breaks inside itself ("Wed, 12 May"): a long line breaks only between its parts.
         add((if (lit) labels.dateNoYear(o.date) else labels.dateShortNoYear(o.date)).replace(' ', '\u00A0'))
-    }.joinToString(" · ")
+    }.joinToString(SEP)
     // Four clear steps: the count, its unit (read with the count, so larger than the caption), whose day it
     // is, then when. The graphite tile is plainly the second: its count is under half the lit one's (30 to 64),
     // with a quiet unit beside it, so the two counts never compete.
@@ -1040,25 +1067,39 @@ private fun SpotTile(o: Occurrence, today: LocalDate, labels: Labels, lit: Boole
         lit -> type.displayLarge
         else -> type.headlineLarge
     }
+    val phone = o.event.phone?.takeIf { lit && it.isNotBlank() }
+    // The person's actions sit on the right, beside their words, where the wide tile is otherwise empty. With
+    // large text that column would squeeze the name, so there they go under it instead.
+    val side = phone != null && LocalDensity.current.fontScale <= 1.15f
     Column(
         modifier.clip(RoundedCornerShape(26.dp)).background(if (lit) w.plate else w.tile).clickable(onClick = onClick)
             .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 16.dp),
     ) {
-        CountLine(
-            big, countStyle, if (days > 0) ctx.resources.getQuantityString(R.plurals.days_unit, days) else null,
-            if (lit) type.headlineSmall else type.titleSmall.copy(fontWeight = FontWeight.Medium), ink,
-            unitColor = if (lit) ink else soft,
-        )
-        // When the tiles share a height, the room left over opens between the count and its caption.
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = if (lit) type.titleMedium else type.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(detail, style = if (lit) type.bodyMedium else type.bodySmall, color = soft, modifier = Modifier.padding(top = 2.dp))
-        val phone = o.event.phone
-        if (lit && !phone.isNullOrBlank()) {
-            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TilePill(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.whatsapp), solid = true) { Reach.whatsApp(ctx, phone) }
-                TilePill(Icons.Outlined.Call, stringResource(R.string.call), solid = false) { Reach.call(ctx, phone) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                CountLine(
+                    big, countStyle, if (days > 0) ctx.resources.getQuantityString(R.plurals.days_unit, days) else null,
+                    if (lit) type.headlineSmall else type.titleSmall.copy(fontWeight = FontWeight.Medium), ink,
+                    unitColor = if (lit) ink else soft,
+                )
+                // One rhythm in every tile: the words sit a fixed step under the count, never pushed to the foot.
+                Spacer(Modifier.height(10.dp))
+                Text(title, style = if (lit) type.titleMedium else type.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = if (lit) type.bodyMedium else type.bodySmall, color = soft, modifier = Modifier.padding(top = 2.dp))
+            }
+            if (side) {
+                Spacer(Modifier.width(12.dp))
+                // One column of equal pills, as wide as the wider label (a long translation shrinks its words).
+                Column(Modifier.widthIn(max = 168.dp).width(IntrinsicSize.Max)) {
+                    TilePill(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.whatsapp), solid = true, Modifier.fillMaxWidth()) { Reach.whatsApp(ctx, phone!!) }
+                    TilePill(Icons.Outlined.Call, stringResource(R.string.call), solid = false, Modifier.fillMaxWidth()) { Reach.call(ctx, phone!!) }
+                }
+            }
+        }
+        if (phone != null && !side) {
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TilePill(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.whatsapp), solid = true, Modifier.weight(1f, fill = false)) { Reach.whatsApp(ctx, phone) }
+                TilePill(Icons.Outlined.Call, stringResource(R.string.call), solid = false, Modifier.weight(1f, fill = false)) { Reach.call(ctx, phone) }
             }
         }
     }
@@ -1066,17 +1107,24 @@ private fun SpotTile(o: Occurrence, today: LocalDate, labels: Labels, lit: Boole
 
 /** A pill on the lit tile: white with the colourway as its ink, or translucent white for the second action. */
 @Composable
-private fun TilePill(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, solid: Boolean, onClick: () -> Unit) {
+private fun TilePill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, solid: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit,
+) {
     val w = LocalWorld.current
     val c = if (solid) w.plate else w.onPlate
+    val style = MaterialTheme.typography.labelLarge
     Row(
-        Modifier.minimumInteractiveComponentSize().heightIn(min = 40.dp).clip(CircleShape).background(if (solid) w.onPlate else w.onPlate.copy(alpha = 0.16f))
+        modifier.minimumInteractiveComponentSize().heightIn(min = 40.dp).clip(CircleShape).background(if (solid) w.onPlate else w.onPlate.copy(alpha = 0.16f))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(17.dp), tint = c)
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = c, maxLines = 1)
+        BasicText(
+            label, maxLines = 1, style = style.copy(color = c),
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+        )
     }
 }
 
@@ -1253,19 +1301,26 @@ fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Se
     val w = LocalWorld.current
     val days = ChronoUnit.DAYS.between(today, o.date).toInt()
     val past = days < 0
+    // With large text the "in 141 days" column would squeeze the name and date until they are cut off,
+    // so it moves under them and the row becomes a single column.
+    val narrow = LocalDensity.current.fontScale > 1.15f
+    val whenText = labels.relative(days)
+    val whenColor = if (days in 0..7) w.accent else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
             .padding(vertical = 10.dp).alpha(if (past) 0.55f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EventBadge(o.event.color, o.event.initial, o.type == OccType.PIRANNAAL, 40.dp)
+        EventBadge(o.event.color, o.event.initial, o.type == OccType.PIRANNAAL, 40.dp, photoOf = o.event.id)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                labels.title(o), style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                labels.title(o), style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                maxLines = if (narrow) 3 else 2, overflow = TextOverflow.Ellipsis,
             )
             // Each detail line stays whole on its own row (star · Malayalam date / English date).
             DetailLines(labels.subtitleParts(o))
+            if (narrow) Text(whenText, style = MaterialTheme.typography.labelLarge, color = whenColor, modifier = Modifier.padding(top = 2.dp))
             if (o.pirannaal?.isCloseCall == true) {
                 Text(
                     stringResource(R.string.close_call_chip).uppercase(), style = MaterialTheme.typography.labelSmall,
@@ -1276,10 +1331,7 @@ fun OccurrenceLine(o: Occurrence, today: LocalDate, labels: Labels, settings: Se
         }
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(
-                labels.relative(days), style = MaterialTheme.typography.labelLarge,
-                color = if (days in 0..7) w.accent else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
-            )
+            if (!narrow) Text(whenText, style = MaterialTheme.typography.labelLarge, color = whenColor, textAlign = TextAlign.End)
             val e = o.event
             if (o.type == OccType.DATE && e.day != null && e.month != null) {
                 val signs = buildString {
@@ -1302,7 +1354,7 @@ private fun DetailLines(lines: List<List<String>>) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
         for (parts in lines) {
-            if (parts.size < 2) Text(parts.joinToString(" · "), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (parts.size < 2) Text(parts.joinToString(SEP), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             else JoinedOrStacked(parts, style, color)
         }
     }
@@ -1315,7 +1367,7 @@ private fun DetailLines(lines: List<List<String>>) {
 @Composable
 private fun JoinedOrStacked(parts: List<String>, style: TextStyle, color: Color) {
     Layout(content = {
-        Text(parts.joinToString(" · "), style = style, color = color, maxLines = 1, softWrap = false)
+        Text(parts.joinToString(SEP), style = style, color = color, maxLines = 1, softWrap = false)
         for (p in parts) Text(p, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -1334,15 +1386,21 @@ private fun JoinedOrStacked(parts: List<String>, style: TextStyle, color: Color)
 
 // ====================================================================== upcoming
 
+/** The app's one search field: a graphite pill, the hint kept to one line even with large text. */
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit) {
+fun SearchField(
+    query: String,
+    onQuery: (String) -> Unit,
+    hint: String = stringResource(R.string.search_hint),
+    modifier: Modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp),
+) {
     val w = LocalWorld.current
     TextField(
         value = query, onValueChange = onQuery, singleLine = true,
-        placeholder = { Text(stringResource(R.string.search_hint), color = w.muted) },
+        placeholder = { Text(hint, color = w.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Outlined.Search, null, tint = w.muted) },
         trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Close, stringResource(R.string.clear), tint = w.ink) } },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         textStyle = MaterialTheme.typography.bodyLarge,
         colors = TextFieldDefaults.colors(
@@ -1378,7 +1436,7 @@ private fun UpcomingTab(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        TabHeader(stringResource(R.string.tab_upcoming), null, onMenu, below = { SearchField(query) { query = it } })
+        TabHeader(stringResource(R.string.tab_upcoming), null, onMenu, below = { SearchField(query, { query = it }) })
         val list = upcoming
         if (list == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -1410,14 +1468,15 @@ private fun UpcomingTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GuideHeader(title: String, guide: String?) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LocalWorld.current.ink)
+        // The Malayalam months drop to their own line when large text leaves no room, rather than being cut.
+        FlowRow(Modifier.padding(top = 18.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, Modifier.alignByBaseline(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LocalWorld.current.ink)
             if (!guide.isNullOrEmpty()) {
-                Spacer(Modifier.width(10.dp))
-                Text(guide, style = MaterialTheme.typography.bodyMedium, color = LocalWorld.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(guide, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = LocalWorld.current.muted)
             }
         }
     }
@@ -1449,7 +1508,7 @@ private fun EmptyHint(nav: Nav, modifier: Modifier = Modifier.padding(top = 16.d
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { nav.add() }) { Text(stringResource(R.string.add_first)) }
-            FilledTonalButton(onClick = { nav.go(Routes.IMPORT) }) { Text(stringResource(R.string.import_from_contacts)) }
+            FilledTonalButton(onClick = { nav.go(Routes.IMPORT) }) { Text(stringResource(R.string.menu_import)) }
         }
     }
 }
@@ -1467,7 +1526,7 @@ private fun PeopleTab(vm: MainViewModel, nav: Nav, settings: Settings, labels: L
         TabHeader(
             stringResource(R.string.tab_people),
             LocalContext.current.resources.getQuantityString(R.plurals.n_people, events.size, events.size),
-            onMenu, below = { SearchField(query) { query = it } },
+            onMenu, below = { SearchField(query, { query = it }) },
         )
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp)) {
             if (events.isEmpty()) item { EmptyHint(nav) }
@@ -1492,12 +1551,12 @@ private fun PersonLine(e: Event, labels: Labels, modifier: Modifier = Modifier, 
     val detail = buildList {
         if (e.hasDate) add(e.fullDate?.let { labels.dateMedium(it) } ?: labels.dayMonth(LocalDate.of(2000, e.month!!, e.day!!)))
         if (e.hasPirannaal) add(labels.starInMonth(e.star!!, e.malMonth!!))
-    }.joinToString(" · ")
+    }.joinToString(SEP)
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EventBadge(e.color, e.initial, e.hasPirannaal, 42.dp)
+        EventBadge(e.color, e.initial, e.hasPirannaal, 42.dp, photoOf = e.id)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(e.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
