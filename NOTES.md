@@ -22,8 +22,10 @@ gradlew :app:installRelease        # needs the phone connected (adb)
 
 1. Bump `versionCode` (+1) and `versionName` (e.g. 1.2.0) in `app/build.gradle.kts`.
 2. `gradlew :app:testDebugUnitTest :app:assembleRelease`
-3. `gh release create v1.2.0 "%USERPROFILE%/AndroidBuilds/pirannaal/app/outputs/apk/release/app-release.apk#Pirannaal-1.2.0.apk" --title "Pirannaal 1.2.0" --notes "what changed"`
-   (the asset must end in `.apk`; the tag is `v` + versionName).
+3. Copy the APK to a file named `Pirannaal-1.2.0.apk`, then
+   `gh release create v1.2.0 Pirannaal-1.2.0.apk --title "Pirannaal 1.2.0" --notes "what changed"`
+   (the asset must end in `.apk`; the tag is `v` + versionName). A `#name` suffix on the path only sets
+   the display label: the file itself would still be called app-release.apk.
 4. Every installed copy checks `api.github.com/repos/abhishekpb-sketch/pirannaal/releases/latest` when opened
    (at most every 15 min), shows "Update available", downloads the APK and opens Android's installer.
    Updates only install if signed with `keystore/pirannaal.jks` — keep it and `keystore.properties` safe (not in git).
