@@ -22,9 +22,9 @@ android {
         applicationId = "app.pirannaal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
+        versionCode = 8
         // -Pvname=x.y.z overrides the name (used to test the update prompt)
-        versionName = (project.findProperty("vname") as String?) ?: "1.6.0"
+        versionName = (project.findProperty("vname") as String?) ?: "1.6.1"
     }
 
     signingConfigs {
@@ -106,4 +106,6 @@ dependencies {
     implementation(libs.play.services.base)
 
     testImplementation(libs.junit)
+    // The phone's own JSON classes are empty stand-ins in laptop tests; this is the same API, for the backup tests.
+    testImplementation(libs.json)
 }

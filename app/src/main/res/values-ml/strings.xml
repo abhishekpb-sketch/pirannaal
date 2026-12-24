@@ -47,7 +47,7 @@
     <string name="menu_settings">ക്രമീകരണങ്ങൾ</string>
 
     <string name="export_json">ബാക്കപ്പ് ഫയൽ (.json)</string>
-    <string name="export_json_sub">എല്ലാം — പിന്നീടോ പുതിയ ഫോണിലോ തിരികെ കൊണ്ടുവരാൻ</string>
+    <string name="export_json_sub">ആളുകൾ, ഫോട്ടോകൾ, ക്രമീകരണങ്ങൾ — പിന്നീടോ പുതിയ ഫോണിലോ തിരികെ കൊണ്ടുവരാൻ</string>
     <string name="export_csv">സ്പ്രെഡ്ഷീറ്റ് (.csv)</string>
     <string name="export_csv_sub">Excel-ലോ Google Sheets-ലോ തുറക്കാം</string>
     <string name="export_ics">കലണ്ടർ ഫയൽ (.ics)</string>
@@ -58,7 +58,7 @@
     <string name="share_ics">കലണ്ടർ ഫയൽ (.ics)</string>
     <string name="share_ics_sub">മറ്റൊരാൾക്ക് എല്ലാ തീയതികളും കലണ്ടറിൽ ചേർക്കാം</string>
     <string name="share_backup">ബാക്കപ്പ് ഫയൽ</string>
-    <string name="share_backup_sub">ഈ ആപ്പുള്ള മറ്റൊരു ഫോണിലേക്ക്</string>
+    <string name="share_backup_sub">ആളുകളും അവരുടെ ഫോട്ടോകളും, ഈ ആപ്പുള്ള മറ്റൊരു ഫോണിലേക്ക്</string>
     <string name="print_year">%1$d-ലെ കലണ്ടർ</string>
     <string name="print_year_sub">എല്ലാവരുടെയും ആദ്യാക്ഷരങ്ങളുള്ള വർഷ കലണ്ടറും തീയതികളുടെ പട്ടികയും</string>
 
@@ -306,6 +306,11 @@
     <string name="select_none">ഒന്നും വേണ്ട</string>
     <string name="import_n">%1$d ഇമ്പോർട്ട് ചെയ്യുക</string>
     <string name="imported_n">%1$d ചേർത്തു. ആപ്പിൽ ഇതിനകമുള്ള %2$d ഒഴിവാക്കി.</string>
+    <string name="imported_n_photos">%1$d ചേർത്തു. ആപ്പിൽ ഇതിനകമുള്ള %2$d ഒഴിവാക്കി. ചേർത്ത ഫോട്ടോകൾ: %3$d.</string>
+    <string name="use_file_settings">ഈ ബാക്കപ്പിലെ ക്രമീകരണങ്ങളും ഉപയോഗിക്കണോ?</string>
+    <string name="use_file_settings_body">എല്ലാവർക്കുമുള്ള ഓർമ്മപ്പെടുത്തലുകളും ആപ്പിന്റെ രൂപവും മറ്റു ക്രമീകരണങ്ങളും ഫയലിലുള്ളതുപോലെ മാറും.</string>
+    <string name="use_them">ഉപയോഗിക്കുക</string>
+    <string name="keep_mine">ഇപ്പോഴുള്ളത് മതി</string>
     <string name="import_failed">ആ ഫയൽ വായിക്കാൻ കഴിഞ്ഞില്ല.</string>
 
     <string name="sync_body">വരും വർഷങ്ങളിലെ എല്ലാ ജന്മദിനങ്ങളും പിറന്നാളുകളും ഫോണിലെ ഒരു കലണ്ടറിൽ (ഉദാ: Google Calendar) ചേർക്കുന്നു; വാച്ചിലും ലാപ്ടോപ്പിലും കാണാം. എന്തെങ്കിലും മാറ്റിയാൽ വീണ്ടും സിങ്ക് ചെയ്യുക. ഈ ആപ്പ് ചേർത്തവ മാത്രമേ മാറ്റുകയോ നീക്കുകയോ ചെയ്യൂ.</string>

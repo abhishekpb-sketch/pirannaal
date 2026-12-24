@@ -104,11 +104,17 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
 - Photos and screenshot import (user, 2026-12-22). A person's photo is picked from the gallery only (the photo
   picker, so no permission; WhatsApp/Instagram pictures aren't readable by other apps, and contact photos were
   declined). Stored as files, not in the DB: `filesDir/photos/<id>.jpg` (512 px square) and `<id>_s.jpg`
-  (192 px, lists); they are not in JSON backups and are pruned when a person is deleted for good. Screenshot
+  (192 px, lists); pruned when a person is deleted for good. Screenshot
   import is for people moving from the "Birthdays" app (export is paid there; its list has no years): on-device
   ML Kit text recognition through Play services (model fetched on first use, APK +0.4 MB), then
   `ShotImport.parse` reads "<name>'s 1st birthday" / "on Saturday, Feb 27" rows (tested in `ShotImportTest`);
   everything goes through the same tick-list as contacts, with people already in the app left unticked.
+- Backup file (1.6.1): still `format: 1` JSON, readable by older versions, which ignore what they don't know. Each
+  person may carry `photo` (the 512 px JPEG in Base64) and the file a `settings` object (`DataIO.settingsToJson`; a new
+  setting must be added there and in `settingsFromJson`). Left out on purpose: the calendar chosen for syncing
+  (its id means nothing on another phone). Importing asks before replacing the phone's settings, and gives people
+  already in the app the file's photo when they have none. Share → Backup file has photos but no settings, because
+  it usually goes to someone else and the settings can hold the user's exact location.
 - Debug builds include `DebugReceiver` (src/debug) to seed/remove demo people: never ships in release.
   OnePlus Phone Manager flags debug installs as a "risk"; release installs are not flagged.
 - Still proposals awaiting approval: today's panchangam card, milestones (Shashtipoorthi, Sathabhishekam),

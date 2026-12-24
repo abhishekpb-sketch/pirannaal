@@ -36,7 +36,7 @@ You can also check by hand in **Settings → Check for updates**.
 - "How this date was worked out": the star's start and end times, sunrise, and which rule decided the day.
 - Reminders on the day, days before or the night before: set once for everyone, and changed for anyone who needs
   their own. **WhatsApp** and **Call** buttons are right on the notification.
-- Import from contacts, backup and restore, CSV and calendar (.ics) export, share, print, sync to the phone's calendar.
+- Import from contacts, backup and restore (people, photos and settings), CSV and calendar (.ics) export, share, print, sync to the phone's calendar.
 - English and Malayalam, light and dark.
 
 ## How the pirannaal is calculated

@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
 /**
  * A person's photo, picked from the gallery. Kept as files beside the database rather than in it:
  * `photos/<id>.jpg` (512 px square, for the person's page and the form) and `photos/<id>_s.jpg`
- * (192 px, for list rows), so the table and backups stay as they were. Photos are not in backups.
+ * (192 px, for list rows), so the table stays small. A backup file carries the 512 px one.
  */
 object Photos {
     private const val FULL = 512
@@ -116,6 +116,20 @@ object Photos {
             pending.delete()
             _ids.update { it + (id to System.currentTimeMillis()) }
         }
+    }
+
+    /** This person's photo as it is stored, for a backup file. */
+    fun bytes(ctx: Context, id: Long): ByteArray? = file(ctx, id, small = false).takeIf { it.exists() }?.readBytes()
+
+    /** Gives a person the photo a backup file has for them. False if it is not a photo this app could have saved. */
+    suspend fun restore(ctx: Context, id: Long, jpeg: ByteArray): Boolean = withContext(Dispatchers.IO) {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, size)
+        if (size.outWidth !in 1..FULL || size.outHeight !in 1..FULL) return@withContext false
+        val f = File(ctx.cacheDir, "photo-restore.jpg")
+        f.writeBytes(jpeg)
+        commit(ctx, id, f)
+        id in _ids.value
     }
 
     suspend fun remove(ctx: Context, id: Long) = withContext(Dispatchers.IO) {

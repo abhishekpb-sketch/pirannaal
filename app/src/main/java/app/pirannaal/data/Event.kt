@@ -85,7 +85,7 @@ interface EventDao {
     suspend fun insert(e: Event): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(e: List<Event>)
+    suspend fun insertAll(e: List<Event>): List<Long>
 
     @Update
     suspend fun update(e: Event)

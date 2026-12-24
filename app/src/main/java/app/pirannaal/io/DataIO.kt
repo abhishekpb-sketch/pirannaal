@@ -7,8 +7,12 @@ import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import app.pirannaal.astro.Malayalam
+import app.pirannaal.astro.Place
+import app.pirannaal.astro.Rules
 import app.pirannaal.data.Event
 import app.pirannaal.data.EventKind
+import app.pirannaal.data.Settings
+import app.pirannaal.domain.Lead
 import app.pirannaal.domain.OccType
 import app.pirannaal.domain.Occurrence
 import app.pirannaal.domain.Occurrences
@@ -16,58 +20,149 @@ import app.pirannaal.ui.Labels
 import app.pirannaal.ui.theme.PersonColors
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.OutputStream
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Base64
 
 /** Backup, CSV, calendar (.ics) files, contacts import and phone-calendar sync. */
 object DataIO {
 
     // ---------------------------------------------------------------- JSON backup
 
-    fun toJson(events: List<Event>): String {
-        val arr = JSONArray()
-        for (e in events) arr.put(JSONObject().apply {
-            put("name", e.name); put("kind", e.kind); put("label", e.label)
-            e.day?.let { put("day", it) }; e.month?.let { put("month", it) }; e.year?.let { put("year", it) }
-            put("trackDate", e.trackDate)
-            e.star?.let { put("star", it); put("starName", Malayalam.stars[it].en) }
-            e.malMonth?.let { put("malMonth", it); put("malMonthName", Malayalam.months[it].en) }
-            put("trackPirannaal", e.trackPirannaal)
-            put("color", String.format("#%08X", e.color))
-            put("notes", e.notes); put("notify", e.notify)
-            e.phone?.let { put("phone", it) }
-            e.reminders?.let { put("reminders", it) }
-            e.deletedAt?.let { put("deletedAt", it) }
-        })
-        return JSONObject().apply {
-            put("app", "pirannaal"); put("format", 1); put("exportedAt", java.time.Instant.now().toString())
-            put("events", arr)
-        }.toString(2)
+    /** Someone read from a file, with their photo (a JPEG in Base64, as it stands in the file) if it has one. */
+    class Person(val event: Event, val photo: String? = null) {
+        fun photoBytes(): ByteArray? = photo?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
     }
 
-    fun fromJson(text: String): List<Event> {
+    /** What a backup file holds. [settings] is null in files from before 1.6.1 and in shared ones. */
+    class Backup(val people: List<Person>, val settings: JSONObject?)
+
+    /**
+     * Written one person at a time, so the photos are never all in memory together. Still format 1: versions
+     * before 1.6.1 read the people as they always did and ignore the photos and settings.
+     */
+    fun writeBackup(out: OutputStream, events: List<Event>, settings: JSONObject?, photo: (Long) -> ByteArray?) {
+        val w = out.bufferedWriter()
+        w.write("{\n\"app\": \"pirannaal\",\n\"format\": 1,\n\"exportedAt\": \"${java.time.Instant.now()}\",\n")
+        if (settings != null) w.write("\"settings\": ${settings.toString(2)},\n")
+        w.write("\"events\": [")
+        events.forEachIndexed { i, e ->
+            val o = personToJson(e)
+            photo(e.id)?.let { o.put("photo", Base64.getEncoder().encodeToString(it)) }
+            w.write(if (i == 0) "\n" else ",\n")
+            w.write(o.toString(2))
+        }
+        w.write("\n]\n}\n")
+        w.flush()
+    }
+
+    fun readBackup(text: String): Backup {
         val root = JSONObject(text)
         val arr = root.getJSONArray("events")
-        return (0 until arr.length()).map { i ->
+        val people = (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            Event(
-                name = o.getString("name"),
-                kind = o.optString("kind", EventKind.BIRTHDAY.name),
-                label = o.optString("label", ""),
-                day = o.optIntOrNull("day"), month = o.optIntOrNull("month"), year = o.optIntOrNull("year"),
-                trackDate = o.optBoolean("trackDate", true),
-                star = o.optIntOrNull("star"), malMonth = o.optIntOrNull("malMonth"),
-                trackPirannaal = o.optBoolean("trackPirannaal", false),
-                color = parseColor(o.optString("color", "")) ?: PersonColors[i % PersonColors.size],
-                notes = o.optString("notes", ""),
-                notify = o.optBoolean("notify", true),
-                phone = o.optString("phone", "").ifBlank { null },
-                reminders = if (o.has("reminders") && !o.isNull("reminders")) o.getString("reminders") else null,
-                deletedAt = if (o.has("deletedAt")) o.getLong("deletedAt") else null,
-            )
+            Person(personFromJson(o, i), o.optString("photo", "").ifBlank { null })
         }
+        return Backup(people, root.optJSONObject("settings"))
     }
+
+    /**
+     * The settings, for a backup file. The calendar chosen for syncing is left out: it is a number that means a
+     * different calendar, or none, on another phone.
+     */
+    fun settingsToJson(s: Settings, language: String): JSONObject = JSONObject().apply {
+        put("language", language)
+        put("malayalam", s.malayalam)
+        put("weekStart", s.weekStart.name)
+        put("notificationSound", s.notificationSound)
+        put("showZodiac", s.showZodiac)
+        put("showChineseZodiac", s.showChineseZodiac)
+        put("datePicker", s.datePicker.name)
+        put("themeColor", s.themeColor)
+        put("dynamicColor", s.dynamicColor)
+        put("darkMode", s.darkMode.name)
+        put("nameStyle", s.nameStyle.name)
+        put("showDeleted", s.showDeleted)
+        put("place", JSONObject().put("name", s.place.name).put("lat", s.place.lat).put("lon", s.place.lon).put("zone", s.place.zoneId))
+        put("placeTipDismissed", s.placeTipDismissed)
+        put("sunrise", s.rules.sunrise.name)
+        put("starRule", s.rules.star.name)
+        put("twiceRule", s.rules.twice.name)
+        put("remindLeads", JSONArray(Lead.ordered(s.remindLeads)))
+        put("remindAt", s.remindAt)
+        put("remindDates", s.remindDates)
+        put("remindPirannaals", s.remindPirannaals)
+        put("alarmOnDay", s.alarmOnDay)
+    }
+
+    /** [now] with the settings of a backup file in place of its own. Anything missing or not understood stays as it is. */
+    fun settingsFromJson(o: JSONObject, now: Settings): Settings = now.copy(
+        malayalam = o.optBoolean("malayalam", now.malayalam),
+        weekStart = o.optEnum("weekStart", now.weekStart),
+        notificationSound = o.optBoolean("notificationSound", now.notificationSound),
+        showZodiac = o.optBoolean("showZodiac", now.showZodiac),
+        showChineseZodiac = o.optBoolean("showChineseZodiac", now.showChineseZodiac),
+        datePicker = o.optEnum("datePicker", now.datePicker),
+        themeColor = o.optInt("themeColor", now.themeColor),
+        dynamicColor = o.optBoolean("dynamicColor", now.dynamicColor),
+        darkMode = o.optEnum("darkMode", now.darkMode),
+        nameStyle = o.optEnum("nameStyle", now.nameStyle),
+        showDeleted = o.optBoolean("showDeleted", now.showDeleted),
+        place = o.optJSONObject("place")?.let(::placeFromJson) ?: now.place,
+        placeTipDismissed = o.optBoolean("placeTipDismissed", now.placeTipDismissed),
+        rules = Rules(
+            sunrise = o.optEnum("sunrise", now.rules.sunrise),
+            star = o.optEnum("starRule", now.rules.star),
+            twice = o.optEnum("twiceRule", now.rules.twice),
+        ),
+        remindLeads = o.optJSONArray("remindLeads")?.let { a -> Lead.normalize((0 until a.length()).map { a.optInt(it, Int.MIN_VALUE) }) } ?: now.remindLeads,
+        remindAt = o.optInt("remindAt", now.remindAt).takeIf { it in 0 until 24 * 60 } ?: now.remindAt,
+        remindDates = o.optBoolean("remindDates", now.remindDates),
+        remindPirannaals = o.optBoolean("remindPirannaals", now.remindPirannaals),
+        alarmOnDay = o.optBoolean("alarmOnDay", now.alarmOnDay),
+    )
+
+    /** Null unless it is a place the app could have saved: every sunrise and pirannaal is worked out from it. */
+    private fun placeFromJson(o: JSONObject): Place? {
+        val p = Place(o.optString("name", ""), o.optDouble("lat"), o.optDouble("lon"), o.optString("zone", ""))
+        return p.takeIf { it.name.isNotBlank() && it.lat in -90.0..90.0 && it.lon in -180.0..180.0 && runCatching { ZoneId.of(it.zoneId) }.isSuccess }
+    }
+
+    private inline fun <reified E : Enum<E>> JSONObject.optEnum(k: String, now: E): E =
+        runCatching { enumValueOf<E>(optString(k, "")) }.getOrDefault(now)
+
+    private fun personToJson(e: Event) = JSONObject().apply {
+        put("name", e.name); put("kind", e.kind); put("label", e.label)
+        e.day?.let { put("day", it) }; e.month?.let { put("month", it) }; e.year?.let { put("year", it) }
+        put("trackDate", e.trackDate)
+        e.star?.let { put("star", it); put("starName", Malayalam.stars[it].en) }
+        e.malMonth?.let { put("malMonth", it); put("malMonthName", Malayalam.months[it].en) }
+        put("trackPirannaal", e.trackPirannaal)
+        put("color", String.format("#%08X", e.color))
+        put("notes", e.notes); put("notify", e.notify)
+        e.phone?.let { put("phone", it) }
+        e.reminders?.let { put("reminders", it) }
+        e.deletedAt?.let { put("deletedAt", it) }
+    }
+
+    private fun personFromJson(o: JSONObject, i: Int) = Event(
+        name = o.getString("name"),
+        kind = o.optString("kind", EventKind.BIRTHDAY.name),
+        label = o.optString("label", ""),
+        day = o.optIntOrNull("day"), month = o.optIntOrNull("month"), year = o.optIntOrNull("year"),
+        trackDate = o.optBoolean("trackDate", true),
+        star = o.optIntOrNull("star"), malMonth = o.optIntOrNull("malMonth"),
+        trackPirannaal = o.optBoolean("trackPirannaal", false),
+        color = parseColor(o.optString("color", "")) ?: PersonColors[i % PersonColors.size],
+        notes = o.optString("notes", ""),
+        notify = o.optBoolean("notify", true),
+        phone = o.optString("phone", "").ifBlank { null },
+        reminders = if (o.has("reminders") && !o.isNull("reminders")) o.getString("reminders") else null,
+        deletedAt = if (o.has("deletedAt")) o.getLong("deletedAt") else null,
+    )
 
     private fun JSONObject.optIntOrNull(k: String): Int? = if (has(k) && !isNull(k)) optInt(k) else null
 

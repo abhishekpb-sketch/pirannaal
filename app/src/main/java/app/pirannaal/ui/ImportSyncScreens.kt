@@ -29,6 +29,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +49,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,10 +64,12 @@ import app.pirannaal.R
 import app.pirannaal.data.Event
 import app.pirannaal.data.EventKind
 import app.pirannaal.io.DataIO
+import app.pirannaal.notify.Notifier
 import app.pirannaal.ui.theme.PersonColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.time.LocalDate
 
 // ====================================================================== Import
@@ -83,6 +87,8 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
     // The review list below serves both contacts and screenshots; this says which one it holds.
     var fromShots by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // The settings of a backup just read, while asking whether to use them (as JSON, to outlive a rotation).
+    var fileSettings by rememberSaveable { mutableStateOf<String?>(null) }
 
     /** Shows [list] for review, with only the people not already in the app ticked. */
     fun review(list: List<DataIO.ContactDate>, shots: Boolean) {
@@ -123,18 +129,41 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val text = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.removePrefix("\uFEFF")
-                    if (text.trimStart().startsWith("{")) DataIO.fromJson(text) else DataIO.fromCsv(text)
+                    if (text.trimStart().startsWith("{")) DataIO.readBackup(text) else DataIO.Backup(DataIO.fromCsv(text).map { DataIO.Person(it) }, null)
                 }
             }
-            result.onSuccess { list ->
-                val fresh = list.filter { n -> events.none { e -> e.name.equals(n.name, true) && e.day == n.day && e.month == n.month && e.star == n.star } }
-                withContext(Dispatchers.IO) { vm.addAll(fresh) }
-                Toast.makeText(ctx, ctx.getString(R.string.imported_n, fresh.size, list.size - fresh.size), Toast.LENGTH_LONG).show()
-                if (fresh.isNotEmpty()) nav.back()
+            result.onSuccess { file ->
+                loading = true
+                val n = vm.addFromFile(file.people)
+                loading = false
+                val said = if (n.photos > 0) ctx.getString(R.string.imported_n_photos, n.people, n.skipped, n.photos) else ctx.getString(R.string.imported_n, n.people, n.skipped)
+                Toast.makeText(ctx, said, Toast.LENGTH_LONG).show()
+                val now = vm.settings.value
+                val differs = file.settings?.let { DataIO.settingsFromJson(it, now) != now || it.optString("language", AppLocale.current(ctx)) != AppLocale.current(ctx) } == true
+                if (differs) fileSettings = file.settings.toString() else if (n.people > 0 || n.photos > 0) nav.back()
             }.onFailure {
                 Toast.makeText(ctx, ctx.getString(R.string.import_failed), Toast.LENGTH_LONG).show()
             }
         }
+    }
+    fileSettings?.let { json ->
+        AlertDialog(
+            onDismissRequest = { fileSettings = null; nav.back() },
+            title = { Text(stringResource(R.string.use_file_settings)) },
+            text = { Text(stringResource(R.string.use_file_settings_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val o = JSONObject(json)
+                    vm.updateSettings { DataIO.settingsFromJson(o, it) }
+                    if (vm.settings.value.alarmOnDay) Notifier.createAlarmChannel(ctx)
+                    fileSettings = null
+                    nav.back()
+                    val language = o.optString("language", AppLocale.current(ctx))
+                    if (language != AppLocale.current(ctx) && language in listOf("", "en", "ml")) AppLocale.set(ctx, language)
+                }) { Text(stringResource(R.string.use_them)) }
+            },
+            dismissButton = { TextButton(onClick = { fileSettings = null; nav.back() }) { Text(stringResource(R.string.keep_mine)) } },
+        )
     }
 
     Scaffold(topBar = { BackTopBar(stringResource(R.string.menu_import), onBack = { nav.back() }) }) { pad ->

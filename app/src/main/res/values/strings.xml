@@ -50,7 +50,7 @@
     <string name="menu_settings">Settings</string>
 
     <string name="export_json">Backup file (.json)</string>
-    <string name="export_json_sub">Everything, to restore later or on a new phone</string>
+    <string name="export_json_sub">People, photos and settings, to restore later or on a new phone</string>
     <string name="export_csv">Spreadsheet (.csv)</string>
     <string name="export_csv_sub">Opens in Excel or Google Sheets</string>
     <string name="export_ics">Calendar file (.ics)</string>
@@ -61,7 +61,7 @@
     <string name="share_ics">Calendar file (.ics)</string>
     <string name="share_ics_sub">Someone can add every date to their calendar</string>
     <string name="share_backup">Backup file</string>
-    <string name="share_backup_sub">Send to another phone with this app</string>
+    <string name="share_backup_sub">People and their photos, for another phone with this app</string>
     <string name="print_year">Calendar for %1$d</string>
     <string name="print_year_sub">Year calendar with everyone\'s initials, and the list of dates</string>
 
@@ -320,6 +320,11 @@
     <string name="select_none">Select none</string>
     <string name="import_n">Import %1$d</string>
     <string name="imported_n">Added %1$d. Skipped %2$d already in the app.</string>
+    <string name="imported_n_photos">Added %1$d. Skipped %2$d already in the app. Photos added: %3$d.</string>
+    <string name="use_file_settings">Use the settings from this backup too?</string>
+    <string name="use_file_settings_body">Reminders for everyone, the look and your other settings will change to the ones in the file.</string>
+    <string name="use_them">Use them</string>
+    <string name="keep_mine">Keep mine</string>
     <string name="import_failed">Couldn\'t read that file.</string>
 
     <!-- Sync -->

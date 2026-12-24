@@ -166,6 +166,7 @@ import app.pirannaal.astro.Malayalam
 import app.pirannaal.astro.OutOfRangeException
 import app.pirannaal.data.Event
 import app.pirannaal.data.NameStyle
+import app.pirannaal.data.Photos
 import app.pirannaal.data.Settings
 import app.pirannaal.domain.OccType
 import app.pirannaal.domain.Occurrence
@@ -323,7 +324,8 @@ private fun HomeScreen(vm: MainViewModel, nav: Nav, add: Transition<Boolean>, ac
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             val all = withContext(Dispatchers.IO) { vm.app.db.events().all() }
-            withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri)?.use { it.write(DataIO.toJson(all).toByteArray()) } }
+            val mine = DataIO.settingsToJson(settings, AppLocale.current(ctx))
+            withContext(Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri)?.use { out -> DataIO.writeBackup(out, all, mine) { Photos.bytes(ctx, it) } } }
             toast(ctx.getString(R.string.exported_n, all.size))
         }
     }
@@ -380,7 +382,7 @@ private fun HomeScreen(vm: MainViewModel, nav: Nav, add: Transition<Boolean>, ac
         CompositionLocalProvider(LocalCalendarShown provides calendarShown) {
         HorizontalPager(tabs, Modifier.padding(pad).fillMaxSize(), beyondViewportPageCount = if (warm) 2 else 0, key = { it }) { page ->
             when (Tab.entries[page]) {
-                Tab.CALENDAR -> CalendarTab(vm, nav, events, calc, settings, today, labels, onMenu, onSearch = { scope.launch { tabs.animateScrollToPage(Tab.UPCOMING.ordinal) } }) { printYear = it }
+                Tab.CALENDAR -> CalendarTab(vm, nav, events, calc, settings, today, labels, { active() && tabs.currentPage == Tab.CALENDAR.ordinal }, onMenu, onSearch = { scope.launch { tabs.animateScrollToPage(Tab.UPCOMING.ordinal) } }) { printYear = it }
                 Tab.UPCOMING -> UpcomingTab(vm, nav, upcoming, events, calc, settings, today, labels, onMenu)
                 Tab.PEOPLE -> PeopleTab(vm, nav, settings, labels, onMenu)
             }
@@ -430,11 +432,14 @@ private fun HomeScreen(vm: MainViewModel, nav: Nav, add: Transition<Boolean>, ac
                     }
                     1 -> {
                         val text = withContext(Dispatchers.Default) { DataIO.toIcs(events, calc.occ, labels, today, 10) }
-                        shareFile(ctx, "pirannaal.ics", "text/calendar", text)
+                        sharedFile(ctx, "pirannaal.ics").writeText(text)
+                        shareFile(ctx, "pirannaal.ics", "text/calendar")
                     }
                     2 -> {
                         val all = withContext(Dispatchers.IO) { vm.app.db.events().all() }
-                        shareFile(ctx, "pirannaal-backup.json", "application/json", DataIO.toJson(all))
+                        // Usually for someone else's phone, so without the settings: they can hold your exact location.
+                        withContext(Dispatchers.IO) { sharedFile(ctx, "pirannaal-backup.json").outputStream().use { out -> DataIO.writeBackup(out, all, null) { Photos.bytes(ctx, it) } } }
+                        shareFile(ctx, "pirannaal-backup.json", "application/json")
                     }
                 }
             }
@@ -557,10 +562,10 @@ private fun ActionDialog(title: String, options: List<Pair<String, String>>, onD
     )
 }
 
-private fun shareFile(ctx: Context, name: String, mime: String, text: String) {
-    val dir = File(ctx.cacheDir, "shared").apply { mkdirs() }
-    val f = File(dir, name).apply { writeText(text) }
-    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+private fun sharedFile(ctx: Context, name: String) = File(File(ctx.cacheDir, "shared").apply { mkdirs() }, name)
+
+private fun shareFile(ctx: Context, name: String, mime: String) {
+    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", sharedFile(ctx, name))
     val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     ctx.startActivity(Intent.createChooser(send, null))
 }
@@ -672,7 +677,7 @@ private fun Labels.short(names: List<Malayalam.Name>, i: Int, style: NameStyle):
 @Composable
 private fun CalendarTab(
     vm: MainViewModel, nav: Nav, events: List<Event>, calc: MainViewModel.Calc, settings: Settings,
-    today: LocalDate, labels: Labels, onMenu: (String) -> Unit, onSearch: () -> Unit, onYearShown: (Int) -> Unit,
+    today: LocalDate, labels: Labels, onTop: () -> Boolean, onMenu: (String) -> Unit, onSearch: () -> Unit, onYearShown: (Int) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = monthIndex(YearMonth.from(today))) { MONTH_PAGES }
@@ -681,6 +686,8 @@ private fun CalendarTab(
     var yearMode by rememberSaveable { mutableStateOf(false) }
     var yearShown by rememberSaveable { mutableStateOf(today.year) }
     var daySheet by remember { mutableStateOf<LocalDate?>(null) }
+    // Back in the year view closes it, as tapping its title does.
+    HomeBack({ yearMode && onTop() }) { yearMode = false }
     val yearForPrint = if (yearMode) yearShown else shown.year
     SideEffect { onYearShown(yearForPrint) }
 

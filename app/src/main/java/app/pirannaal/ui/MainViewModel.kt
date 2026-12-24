@@ -11,6 +11,7 @@ import java.io.File
 import app.pirannaal.data.Settings
 import app.pirannaal.domain.Occurrence
 import app.pirannaal.domain.Occurrences
+import app.pirannaal.io.DataIO
 import app.pirannaal.notify.ReminderScheduler
 import app.pirannaal.update.Updater
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +163,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun addAll(list: List<Event>) {
         dao.insertAll(list)
         ReminderScheduler.schedule(app)
+    }
+
+    data class Added(val people: Int, val skipped: Int, val photos: Int)
+
+    /**
+     * Brings in the people of a file, leaving out those already in the app. Someone already here still gets the
+     * file's photo when they have none: a phone set up from Google's backup has the people but not the photos.
+     */
+    suspend fun addFromFile(people: List<DataIO.Person>): Added = withContext(Dispatchers.IO) {
+        val here = dao.all()
+        val known = people.associateWith { p ->
+            val n = p.event
+            here.filter { e -> e.name.equals(n.name, true) && e.day == n.day && e.month == n.month && e.star == n.star }
+                // Someone only in "Recently deleted" here comes back from a file that has them; one deleted there too stays there.
+                .let { same -> same.firstOrNull { it.deletedAt == null } ?: same.firstOrNull().takeIf { n.deletedAt != null } }
+        }
+        val fresh = people.filter { known[it] == null }
+        val ids = dao.insertAll(fresh.map { it.event })
+        ReminderScheduler.schedule(app)
+        val owners = fresh.zip(ids) + people.mapNotNull { p -> known[p]?.takeIf { (it.deletedAt == null) == (p.event.deletedAt == null) }?.let { p to it.id } }
+        val photos = owners.count { (p, id) -> id !in Photos.ids.value && p.photoBytes()?.let { Photos.restore(app, id, it) } == true }
+        Added(fresh.size, people.size - fresh.size, photos)
     }
 
     fun delete(id: Long) = viewModelScope.launch { dao.setDeleted(id, System.currentTimeMillis()) }
