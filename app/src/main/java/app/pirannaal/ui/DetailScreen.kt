@@ -53,7 +53,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.pirannaal.R
 import app.pirannaal.astro.Malayalam
 import app.pirannaal.domain.OccType
-import app.pirannaal.domain.ReminderPlan
 import app.pirannaal.domain.Zodiac
 import java.time.temporal.ChronoUnit
 import androidx.compose.runtime.setValue
@@ -146,8 +145,7 @@ fun DetailScreen(vm: MainViewModel, id: Long, nav: Nav) {
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            if (!event.notify) stringResource(R.string.reminders_off_person)
-                            else labels.leads(ReminderPlan.leadsFor(event, settings.remindLeads)),
+                            labels.personLeads(event.notify, event.reminders, settings.remindLeads),
                             style = MaterialTheme.typography.bodySmall, color = w.muted,
                         )
                     }

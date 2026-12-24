@@ -139,6 +139,13 @@ class Labels(private val ctx: Context, private val s: Settings) {
     fun leads(set: Set<Int>): String =
         if (set.isEmpty()) str(R.string.reminders_off) else app.pirannaal.domain.Lead.ordered(set).joinToString(SEP) { lead(it) }
 
+    /** A person's reminders and where they come from: "Same as everyone: On the day" / "Own reminders: 1 week before". */
+    fun personLeads(notify: Boolean, stored: String?, everyone: Set<Int>): String = when {
+        !notify -> str(R.string.reminders_off_person)
+        app.pirannaal.domain.ReminderPlan.followsEveryone(notify, stored) -> str(R.string.same_as_everyone_is, leads(everyone))
+        else -> str(R.string.own_reminders_are, leads(app.pirannaal.domain.Lead.decode(stored).orEmpty()))
+    }
+
     /** "In 1 hour" / "In 25 minutes": how long until midnight when a night-before reminder is shown. */
     fun inTime(minutes: Int): String =
         if (minutes >= 50) ((minutes + 30) / 60).coerceAtLeast(1).let { h -> ctx.resources.getQuantityString(R.plurals.in_hours, h, h) }

@@ -43,6 +43,18 @@ object Lead {
 /** Which reminders go off when. Pure logic, so it can be tested without a phone. */
 object ReminderPlan {
 
+    /**
+     * Whether this person goes by the setting for everyone. Reminders of their own count as their own even when
+     * they happen to match it today, so changing the setting for everyone later never changes them.
+     */
+    fun followsEveryone(notify: Boolean, stored: String?): Boolean = notify && stored == null
+
+    /** What to keep for a person given [own] reminders; null puts them back on the setting for everyone. */
+    fun storedFor(own: Set<Int>?): String? = own?.takeIf { it.isNotEmpty() }?.let(Lead::encode)
+
+    /** Their own choice of nothing at all is what "off for this person" means. */
+    fun notifyFor(own: Set<Int>?): Boolean = own == null || own.isNotEmpty()
+
     /** The leads that apply to one person: none if their reminders are off, else their own or the default. */
     fun leadsFor(e: Event, default: Set<Int>): Set<Int> =
         if (!e.notify) emptySet() else Lead.decode(e.reminders) ?: default

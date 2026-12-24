@@ -41,7 +41,7 @@
     <string name="close_call_body">Close call. The star is only just long enough (or just too short) after sunrise, so some panchangams may list %1$s. Tap \"How this date was worked out\" for the timings.</string>
 
     <!-- Menu -->
-    <string name="menu_notifications">Notifications</string>
+    <string name="menu_notifications">Reminders</string>
     <string name="menu_import">Import birthdays</string>
     <string name="menu_share">Share birthdays</string>
     <string name="menu_export">Export birthdays</string>
@@ -162,6 +162,11 @@
     <string name="remind_on_pirannaal">Remind me on the pirannaal every year</string>
     <string name="reminders_title">Reminders</string>
     <string name="reminders_off">Off</string>
+    <string name="same_as_everyone">Same as everyone</string>
+    <!-- %1$s: the chosen times, e.g. "On the day · 1 day before" -->
+    <string name="same_as_everyone_is">Same as everyone: %1$s</string>
+    <string name="own_reminders_are">Own reminders: %1$s</string>
+    <string name="everyone_is">Everyone: %1$s</string>
     <string name="midnight_wish">For a midnight wish</string>
     <string name="midnight_wish_sub">Comes on time the night before, so you\'re ready to call or message at 12.</string>
     <string name="err_name">Please enter a name.</string>
@@ -217,7 +222,6 @@
     <string name="language">Language</string>
 
     <string name="sec_notifications">Notifications</string>
-    <string name="reminders_sub">When and how often you are reminded</string>
     <string name="notification_sound">Notification sound</string>
     <string name="troubleshoot">Notification troubleshoot</string>
     <string name="troubleshoot_sub">If reminders don\'t arrive</string>
@@ -257,7 +261,8 @@
     <string name="test_notification_text">This is how a birthday or pirannaal reminder will look.</string>
     <string name="notifications_blocked">Notifications are turned off for this app, so reminders can\'t be shown.</string>
     <string name="remind_time">Reminder time</string>
-    <string name="remind_when">By default, remind me</string>
+    <string name="remind_when">For everyone, remind me</string>
+    <string name="remind_when_sub">Everyone you add or import gets this. To change it for one person: open them → Edit → Reminders.</string>
     <string name="on_the_day">On the day</string>
     <string name="one_day_before">1 day before</string>
     <string name="two_days_before">2 days before</string>
@@ -279,7 +284,6 @@
     <string name="remind_dates">English dates</string>
     <string name="remind_pirannaals">Pirannaals</string>
     <string name="send_test">Send a test</string>
-    <string name="reminder_footer">Each person can have their own reminders, or none: open them → Edit → Reminders.</string>
 
     <!-- Troubleshoot -->
     <string name="ts_ok">All good.</string>
@@ -395,7 +399,7 @@ Kotlin and kotlinx.coroutines: Apache License 2.0, © JetBrains s.r.o.\n\nSunris
         <item quantity="other">days ago</item>
     </plurals>
 
-    <!-- Alarm on the day (Settings → Notifications) -->
+    <!-- Alarm on the day (Settings → Reminders) -->
     <string name="channel_alarm">Alarm on the day</string>
     <string name="alarm_on_day">Ring like an alarm on the day</string>
     <string name="alarm_on_day_sub">Plays your alarm sound until you look at your notifications</string>

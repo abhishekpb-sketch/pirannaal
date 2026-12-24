@@ -158,8 +158,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         done(id)
     }
 
+    /** Imported people go by the setting for everyone; scheduling now arms a reminder that is due as soon as tonight. */
+    suspend fun addAll(list: List<Event>) {
+        dao.insertAll(list)
+        ReminderScheduler.schedule(app)
+    }
+
     fun delete(id: Long) = viewModelScope.launch { dao.setDeleted(id, System.currentTimeMillis()) }
-    fun restore(id: Long) = viewModelScope.launch { dao.setDeleted(id, null) }
+    fun restore(id: Long) = viewModelScope.launch { dao.setDeleted(id, null); ReminderScheduler.schedule(app) }
     fun deleteForever(id: Long) = viewModelScope.launch { dao.deleteForever(id); prunePhotos() }
     fun emptyTrash() = viewModelScope.launch { dao.emptyTrash(); prunePhotos() }
 

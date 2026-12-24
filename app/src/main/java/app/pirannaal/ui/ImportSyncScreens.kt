@@ -128,7 +128,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
             }
             result.onSuccess { list ->
                 val fresh = list.filter { n -> events.none { e -> e.name.equals(n.name, true) && e.day == n.day && e.month == n.month && e.star == n.star } }
-                withContext(Dispatchers.IO) { vm.app.db.events().insertAll(fresh) }
+                withContext(Dispatchers.IO) { vm.addAll(fresh) }
                 Toast.makeText(ctx, ctx.getString(R.string.imported_n, fresh.size, list.size - fresh.size), Toast.LENGTH_LONG).show()
                 if (fresh.isNotEmpty()) nav.back()
             }.onFailure {
@@ -231,7 +231,7 @@ fun ImportScreen(vm: MainViewModel, nav: Nav) {
                                     contactKey = c.key.takeUnless { it.startsWith("shot:") }, phone = c.phone,
                                 )
                             }
-                            withContext(Dispatchers.IO) { vm.app.db.events().insertAll(newEvents) }
+                            withContext(Dispatchers.IO) { vm.addAll(newEvents) }
                             Toast.makeText(ctx, ctx.getString(R.string.imported_n, newEvents.size, 0), Toast.LENGTH_LONG).show()
                             nav.back()
                         }

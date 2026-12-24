@@ -34,6 +34,30 @@ class ReminderPlanTest {
         assertEquals(emptySet<Int>(), ReminderPlan.leadsFor(person(1, "14", notify = false), default))
     }
 
+    @Test fun changingTheSettingForEveryoneMovesOnlyThoseWhoFollowIt() {
+        fun saved(id: Long, own: Set<Int>?) = person(id, ReminderPlan.storedFor(own), ReminderPlan.notifyFor(own))
+        val follower = saved(1, null)
+        val matching = saved(2, default)      // chose for themselves what everyone happens to have
+        val ownWeek = saved(3, setOf(7))
+        val off = saved(4, emptySet())
+        assertEquals(listOf(true, false, false, false), listOf(follower, matching, ownWeek, off).map { ReminderPlan.followsEveryone(it.notify, it.reminders) })
+
+        val changed = setOf(0, 1, 7)
+        assertEquals(changed, ReminderPlan.leadsFor(follower, changed))
+        assertEquals(default, ReminderPlan.leadsFor(matching, changed))
+        assertEquals(setOf(7), ReminderPlan.leadsFor(ownWeek, changed))
+        assertEquals(emptySet<Int>(), ReminderPlan.leadsFor(off, changed))
+
+        // A week ahead, only the follower and the person with their own week are announced.
+        val day = LocalDate.of(2026, 12, 20)
+        val occ = listOf(follower, matching, ownWeek, off).map { on(it, day) }
+        assertEquals(listOf(1L, 3L), ReminderPlan.dueOn(day.minusDays(7), occ, changed).map { it.event.id })
+        // Turning everyone's reminders off leaves the people with their own alone.
+        assertEquals(listOf(2L), ReminderPlan.dueOn(day, occ, emptySet()).map { it.event.id })
+        // Back to the setting for everyone.
+        assertEquals(changed, ReminderPlan.leadsFor(saved(3, null), changed))
+    }
+
     @Test fun importedPeopleFollowTheDefault() {
         // Imports never set reminders of their own, so they get whatever Settings says (on the day and the
         // day before, unless changed). Screenshot and contact imports build the same Event(name, date) shape.

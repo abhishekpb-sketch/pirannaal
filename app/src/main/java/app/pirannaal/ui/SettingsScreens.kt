@@ -223,7 +223,7 @@ fun SettingsScreen(vm: MainViewModel, nav: Nav) {
             }
 
             item { SectionTitle(stringResource(R.string.sec_notifications)) }
-            item { SettingItem(stringResource(R.string.menu_notifications), stringResource(R.string.reminders_sub), Icons.Outlined.Notifications, { nav.go(Routes.REMINDERS) }) }
+            item { SettingItem(stringResource(R.string.menu_notifications), stringResource(R.string.everyone_is, labels.leads(s.remindLeads)), Icons.Outlined.Notifications, { nav.go(Routes.REMINDERS) }) }
             item { SwitchItem(stringResource(R.string.notification_sound), null, s.notificationSound, Icons.AutoMirrored.Outlined.VolumeUp) { v -> vm.updateSettings { it.copy(notificationSound = v) } } }
             item { SettingItem(stringResource(R.string.troubleshoot), stringResource(R.string.troubleshoot_sub), Icons.Outlined.BugReport, { nav.go(Routes.TROUBLESHOOT) }) }
 
@@ -365,7 +365,15 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
                 }
             }
             item { SettingItem(stringResource(R.string.remind_time), timeText, Icons.Outlined.AccessTime, { timeDialog = true }) }
-            item { SectionTitle(stringResource(R.string.remind_when)) }
+            item {
+                Column {
+                    SectionTitle(stringResource(R.string.remind_when))
+                    Text(
+                        stringResource(R.string.remind_when_sub), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                    )
+                }
+            }
             fun toggle(l: Int) = vm.updateSettings { it.copy(remindLeads = if (l in it.remindLeads) it.remindLeads - l else it.remindLeads + l) }
             items(Lead.DAYS, key = { it }) { l -> CheckboxRow(labels.lead(l), null, l in s.remindLeads) { toggle(l) } }
             item {
@@ -395,12 +403,6 @@ fun RemindersScreen(vm: MainViewModel, nav: Nav) {
                     FilledTonalButton(onClick = { Notifier.test(ctx) }) { Text(stringResource(R.string.send_test), maxLines = 1) }
                     TextButton(onClick = { nav.go(Routes.TROUBLESHOOT) }) { Text(stringResource(R.string.troubleshoot), maxLines = 1) }
                 }
-            }
-            item {
-                Text(
-                    stringResource(R.string.reminder_footer), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp),
-                )
             }
         }
     }

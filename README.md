@@ -34,7 +34,8 @@ You can also check by hand in **Settings → Check for updates**.
 - **Pirannaal** for those who keep it (it's optional per person): give the Malayalam month and the star, or let the app
   suggest them from the date (and time) of birth.
 - "How this date was worked out": the star's start and end times, sunrise, and which rule decided the day.
-- Reminders on the day / days before, with **WhatsApp** and **Call** buttons right on the notification.
+- Reminders on the day, days before or the night before: set once for everyone, and changed for anyone who needs
+  their own. **WhatsApp** and **Call** buttons are right on the notification.
 - Import from contacts, backup and restore, CSV and calendar (.ics) export, share, print, sync to the phone's calendar.
 - English and Malayalam, light and dark.
 

@@ -96,6 +96,7 @@ import app.pirannaal.data.DatePickerStyle
 import app.pirannaal.data.Event
 import app.pirannaal.data.EventKind
 import app.pirannaal.domain.Lead
+import app.pirannaal.domain.ReminderPlan
 import app.pirannaal.ui.theme.PersonColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -147,7 +148,7 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
     // Pirannaal is opt-in: only some families (Hindu, Kerala) keep it.
     var pirOn by rememberSaveable { mutableStateOf(false) }
     var phone by rememberSaveable { mutableStateOf("") }
-    // This person's own reminder times; null follows the default in Settings → Notifications.
+    // This person's own reminder times; null follows the setting for everyone (Settings → Reminders).
     var reminders by rememberSaveable { mutableStateOf<String?>(null) }
     // Month and star filled in from the date of birth (not chosen by hand), so they may follow it.
     var autoMonth by rememberSaveable { mutableStateOf(false) }
@@ -427,12 +428,11 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
             }
 
             // ---------------- Reminders
-            // Nothing ticked means no reminders for this person; the same set as the default keeps following it.
-            RemindersCard(
-                chosen = if (notify) Lead.decode(reminders) ?: settings.remindLeads else emptySet(), labels = labels,
-            ) { set ->
-                notify = set.isNotEmpty()
-                reminders = if (set.isEmpty() || set == settings.remindLeads) null else Lead.encode(set)
+            // Null goes back to the setting for everyone. Otherwise the set is this person's own, even if it matches
+            // that setting today; nothing ticked means no reminders for them.
+            RemindersCard(notify, reminders, settings.remindLeads, labels) { own ->
+                notify = ReminderPlan.notifyFor(own)
+                reminders = ReminderPlan.storedFor(own)
             }
 
             TextField(
@@ -469,11 +469,14 @@ fun EditScreen(vm: MainViewModel, id: Long, prefill: LocalDate?, nav: Nav, grown
 }
 
 /**
- * When this person's dates are announced. Closed, it is one line saying what will happen; open, one
- * checkbox per choice. Ticking nothing turns reminders off for this person.
+ * When this person's dates are announced. Closed, it is one line saying what will happen and whether that is the
+ * setting for everyone or their own; open, a switch between the two and one checkbox per choice. Changing a
+ * checkbox makes the reminders their own; ticking nothing turns them off for this person.
  */
 @Composable
-private fun RemindersCard(chosen: Set<Int>, labels: Labels, onChange: (Set<Int>) -> Unit) {
+private fun RemindersCard(notify: Boolean, stored: String?, everyone: Set<Int>, labels: Labels, onChange: (Set<Int>?) -> Unit) {
+    val follows = ReminderPlan.followsEveryone(notify, stored)
+    val chosen = if (!notify) emptySet() else Lead.decode(stored) ?: everyone
     var open by rememberSaveable { mutableStateOf(false) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     fun toggle(l: Int) = onChange(if (l in chosen) chosen - l else chosen + l)
@@ -490,13 +493,26 @@ private fun RemindersCard(chosen: Set<Int>, labels: Labels, onChange: (Set<Int>)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.reminders_title), style = MaterialTheme.typography.titleSmall)
-                Text(labels.leads(chosen), style = MaterialTheme.typography.bodySmall, color = muted)
+                Text(labels.personLeads(notify, stored, everyone), style = MaterialTheme.typography.bodySmall, color = muted)
             }
             ExpandChevron(open, tint = muted)
         }
         Reveal(open) {
             Column(Modifier.padding(top = 6.dp)) {
                 val row = Modifier.clip(RoundedCornerShape(10.dp))
+                Row(
+                    row.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(follows, role = Role.Switch) { on -> onChange(if (on) null else everyone) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.same_as_everyone), style = MaterialTheme.typography.bodyLarge)
+                        Text(labels.leads(everyone), style = MaterialTheme.typography.bodySmall, color = muted)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = follows, onCheckedChange = null, colors = switchColors())
+                }
                 for (l in Lead.DAYS) CheckboxRow(labels.lead(l), null, l in chosen, row, start = 0.dp) { toggle(l) }
                 Text(
                     stringResource(R.string.midnight_wish), style = MaterialTheme.typography.labelMedium, color = muted,

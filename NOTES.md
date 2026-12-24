@@ -70,11 +70,13 @@ uthara.in/masapanchangam + Wayback snapshots (test data).
 ## Decisions & open points
 
 - Default place Kochi; user can pick any Kerala district, Gulf/abroad cities, GPS, or coordinates.
-- Reminders: each person follows the default (Settings → Notifications) or has their own set of "leads"
+- Reminders: each person follows the setting for everyone (Settings → Reminders) or has their own set of "leads"
   (`Event.reminders`, see `domain/ReminderPlan.kt`): days before at the reminder time (0, 1, 2, 7, 14) and/or
   1 or 2 hours before midnight the night before, for midnight wishes. 3 and 30 days were dropped on 2026-12-19
   (user: too many choices); stored 3/30 are read as 2/14 (`Lead.normalize`). On the form it is one collapsed row
   ("Reminders · On the day · 1 day before") that opens to checkboxes; ticking none means off (`notify = false`).
+  "Same as everyone" there puts a person back on the shared setting (`reminders = null`). Since 1.6.0 a person's own
+  set stays their own even when it equals the shared one (before, it was stored as null and moved with it).
 - Pirannaal from the date of birth (user, 2026-12-19): the month is filled in when the date settles it, and only
   then. On the day a Malayalam month begins, a birth before sunrise is still in the old month, so without a birth
   time both months are offered and neither is chosen (`PirannaalEngine.birthMonths`). The star is filled in the
